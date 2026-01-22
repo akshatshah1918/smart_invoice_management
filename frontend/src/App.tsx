@@ -1,0 +1,47 @@
+import React from 'react';
+import { Route, Routes, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './components/ui/ToastContext';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { LoginPage } from './pages/auth/LoginPage';
+import { DashboardPage } from './pages/dashboard/DashboardPage';
+import { UsersPage } from './pages/users/UsersPage';
+import { BuyersPage } from './pages/buyers/BuyersPage';
+import { SuppliersPage } from './pages/suppliers/SuppliersPage';
+import { ProductsPage } from './pages/products/ProductsPage';
+import { RolesPage } from './pages/roles/RolesPage';
+import { PermissionsPage } from './pages/permissions/PermissionsPage';
+import { InvoicesPage } from './pages/placeholder/InvoicesPage';
+import { PaymentsPage } from './pages/placeholder/PaymentsPage';
+import { OrdersPage } from './pages/placeholder/OrdersPage';
+
+const App: React.FC = () => {
+  return (
+    <AuthProvider>
+      <ToastProvider>
+        <Routes>
+          <Route path="/" element={<Navigate to="/login/superadmin" replace />} />
+          <Route path="/login/:variant" element={<LoginPage />} />
+
+          <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/users" element={<UsersPage />} />
+            <Route path="/buyers" element={<BuyersPage />} />
+            <Route path="/suppliers" element={<SuppliersPage />} />
+            <Route path="/products" element={<ProductsPage />} />
+            <Route path="/roles" element={<RolesPage />} />
+            <Route path="/permissions" element={<PermissionsPage />} />
+            <Route path="/invoices" element={<InvoicesPage />} />
+            <Route path="/payments" element={<PaymentsPage />} />
+            <Route path="/orders" element={<OrdersPage />} />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </ToastProvider>
+    </AuthProvider>
+  );
+};
+
+export default App;
+
