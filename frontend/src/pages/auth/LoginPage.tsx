@@ -1,23 +1,14 @@
 import React, { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
-const rolePlaceholders: Record<string, string> = {
-  superadmin: 'Super Admin Login',
-  admin: 'Admin Login',
-  user: 'User Login'
-};
-
 export const LoginPage: React.FC = () => {
-  const { variant } = useParams();
   const navigate = useNavigate();
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  const title = rolePlaceholders[variant ?? 'superadmin'] ?? 'Login';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,7 +28,7 @@ export const LoginPage: React.FC = () => {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-100 p-8 space-y-6">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">{title}</h1>
+          <h1 className="text-xl font-semibold text-slate-900">User Login</h1>
           <p className="text-xs text-slate-400 mt-1">
             Enter your credentials to access the ERP dashboard.
           </p>
@@ -72,19 +63,7 @@ export const LoginPage: React.FC = () => {
             {loading ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
-        <div className="flex items-center justify-between text-[11px] text-slate-400">
-          <button onClick={() => navigate('/login/superadmin')} className="hover:text-slate-600">
-            Super Admin
-          </button>
-          <button onClick={() => navigate('/login/admin')} className="hover:text-slate-600">
-            Admin
-          </button>
-          <button onClick={() => navigate('/login/user')} className="hover:text-slate-600">
-            User
-          </button>
-        </div>
       </div>
     </div>
   );
 };
-
