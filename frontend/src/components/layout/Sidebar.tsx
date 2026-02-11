@@ -31,9 +31,8 @@ export const Sidebar: React.FC = () => {
           animate={{ opacity: 1, y: 0 }}
           className="text-xl font-semibold text-slate-800 tracking-tight"
         >
-          ERP Admin
+          Invoice Management
         </motion.div>
-        <p className="text-xs text-slate-400 mt-1">Operations & Finance Suite</p>
       </div>
       <nav className="flex-1 px-3 py-4 space-y-1">
         {navItems.map((item) => (

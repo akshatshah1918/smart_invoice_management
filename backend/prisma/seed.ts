@@ -142,6 +142,20 @@ async function main() {
     },
   });
 
+  // Employee user
+  const employeePasswordHash = await bcrypt.hash('Admin@123', 10);
+  await prisma.user.upsert({
+    where: { email: 'user@gmail.com' },
+    update: {},
+    create: {
+      name: 'User',
+      email: 'user@gmail.com',
+      password: employeePasswordHash,
+      roleId: employeeRole.id,
+      status: Status.ACTIVE,
+    },
+  });
+
   // Seed Suppliers
   const suppliers = await Promise.all(
     Array.from({ length: 5 }).map(async (_, i) => {
