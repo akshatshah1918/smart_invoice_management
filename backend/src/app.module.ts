@@ -7,6 +7,7 @@ import { BuyersModule } from './buyers/buyers.module';
 import { SuppliersModule } from './suppliers/suppliers.module';
 import { ProductsModule } from './products/products.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { AnalyticsModule } from './analytics/analytics.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -20,7 +21,8 @@ import { PrismaModule } from './prisma/prisma.module';
     SuppliersModule,
     ProductsModule,
     DashboardModule,
+    AnalyticsModule,
   ],
 })
-export class AppModule {}
+export class AppModule { }
 
