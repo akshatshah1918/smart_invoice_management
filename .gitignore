@@ -1,10 +1,10 @@
-# macOS system files
-.DS_Store
+# build folders
+dist/
+frontend/dist/
+backend/dist/
 
-# Node.js dependencies
+# node
 node_modules/
 
-# Environment variables
+# env
 .env
-.env.local
-.env.production
