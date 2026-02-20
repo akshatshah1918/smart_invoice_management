@@ -15,7 +15,9 @@ export class CreateUserDto {
   @IsString()
   department?: string;
 
+  @IsOptional()
   @IsInt()
-  roleId!: number;
+  roleId?: number;
 }
+
 
