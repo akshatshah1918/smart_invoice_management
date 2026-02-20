@@ -13,6 +13,7 @@ type Props<T> = {
   page?: number;
   pageSize?: number;
   onPageChange?: (page: number) => void;
+  onPageSizeChange?: (size: number) => void;
   searchableFields?: (keyof T)[];
   onSearchChange?: (value: string) => void;
   showArchived: boolean;
@@ -27,6 +28,7 @@ export function DataTable<T extends { id: number }>({
   page = 1,
   pageSize = 10,
   onPageChange,
+  onPageSizeChange,
   searchableFields,
   onSearchChange,
   showArchived,
@@ -120,11 +122,27 @@ export function DataTable<T extends { id: number }>({
           </tbody>
         </table>
       </div>
-      {pageCount > 1 && (
+      {(total != null && total > 0) && (
         <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 text-xs text-slate-500">
-          <span>
-            Page {page} of {pageCount}
-          </span>
+          <div className="flex items-center gap-3">
+            <span>
+              Page {page} of {pageCount}
+            </span>
+            {onPageSizeChange && (
+              <label className="inline-flex items-center gap-1.5">
+                <span>Rows:</span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => onPageSizeChange(Number(e.target.value))}
+                  className="px-2 py-1 rounded border border-slate-200 bg-white text-xs focus:outline-none focus:ring-1 focus:ring-primary-300"
+                >
+                  <option value={10}>10</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                </select>
+              </label>
+            )}
+          </div>
           <div className="inline-flex rounded-md border border-slate-200 overflow-hidden">
             <button
               disabled={page <= 1}

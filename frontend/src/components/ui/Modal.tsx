@@ -6,9 +6,12 @@ type ModalProps = {
   title: string;
   onClose: () => void;
   children: React.ReactNode;
+  size?: 'sm' | 'lg';
 };
 
-export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children }) => {
+export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children, size = 'sm' }) => {
+  const widthClass = size === 'lg' ? 'max-w-[850px]' : 'max-w-lg';
+
   return (
     <AnimatePresence>
       {open && (
@@ -22,9 +25,10 @@ export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children }) 
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 20, opacity: 0 }}
-            className="bg-white rounded-xl shadow-lg w-full max-w-lg p-5"
+            className={`bg-white rounded-xl shadow-lg w-full ${widthClass} flex flex-col`}
+            style={{ maxHeight: '90vh' }}
           >
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0">
               <h2 className="text-base font-semibold text-slate-800">{title}</h2>
               <button
                 onClick={onClose}
@@ -33,11 +37,14 @@ export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children }) 
                 ✕
               </button>
             </div>
-            {children}
+            <div className="overflow-y-auto px-5 py-4 flex-1">
+              {children}
+            </div>
           </motion.div>
         </motion.div>
       )}
     </AnimatePresence>
   );
 };
+
 
