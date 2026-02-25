@@ -5,7 +5,7 @@ import { UpdateRoleDto } from './dto/update-role.dto';
 
 @Injectable()
 export class RolesService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   findAll() {
     return this.prisma.role.findMany({
@@ -44,6 +44,52 @@ export class RolesService {
       where: { id },
       include: { permissions: { include: { permission: true } } },
     });
+  }
+
+  async getStats() {
+    const [totalRoles, totalUsers, totalPermissions, totalRolePermissions] =
+      await Promise.all([
+        this.prisma.role.count(),
+        this.prisma.user.count(),
+        this.prisma.permission.count(),
+        this.prisma.rolePermission.count(),
+      ]);
+    return {
+      totalRoles,
+      totalUsers,
+      avgPermissions:
+        totalRoles > 0
+          ? Math.round((totalRolePermissions / totalRoles) * 10) / 10
+          : 0,
+      totalPermissions,
+    };
+  }
+
+  async findAllPaginated(page: number, limit: number) {
+    page = Math.max(1, page);
+    limit = Math.min(100, Math.max(1, limit));
+
+    const where = {};
+    const [data, total] = await Promise.all([
+      this.prisma.role.findMany({
+        where,
+        include: {
+          permissions: { include: { permission: true } },
+          _count: { select: { users: true } },
+        },
+        orderBy: { id: 'asc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.role.count({ where }),
+    ]);
+
+    return {
+      data,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
   private async ensureExists(id: number) {
