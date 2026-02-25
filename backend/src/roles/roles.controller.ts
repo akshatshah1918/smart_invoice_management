@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { RolesService } from './roles.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { PermissionsGuard } from '../rbac/permissions.guard';
@@ -9,11 +9,20 @@ import { AssignPermissionsDto } from './dto/assign-permissions.dto';
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Controller('roles')
 export class RolesController {
-  constructor(private roles: RolesService) {}
+  constructor(private roles: RolesService) { }
+
+  @Permissions('role.read')
+  @Get('stats')
+  getStats() {
+    return this.roles.getStats();
+  }
 
   @Permissions('role.read')
   @Get()
-  findAll() {
+  findAll(@Query('page') page?: string, @Query('limit') limit?: string) {
+    if (page && limit) {
+      return this.roles.findAllPaginated(Number(page), Number(limit));
+    }
     return this.roles.findAll();
   }
 
