@@ -4,13 +4,27 @@ import { motion, AnimatePresence } from 'framer-motion';
 type ModalProps = {
   open: boolean;
   title: string;
+  subtitle?: string;
   onClose: () => void;
   children: React.ReactNode;
   size?: 'sm' | 'lg';
+  headerClassName?: string;
 };
 
-export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children, size = 'sm' }) => {
+export const Modal: React.FC<ModalProps> = ({
+  open,
+  title,
+  subtitle,
+  onClose,
+  children,
+  size = 'sm',
+  headerClassName,
+}) => {
   const widthClass = size === 'lg' ? 'max-w-[850px]' : 'max-w-lg';
+  const defaultHeader = 'px-5 py-4 border-b border-slate-100 shrink-0';
+  const headerCls = headerClassName
+    ? `px-5 py-4 shrink-0 ${headerClassName}`
+    : defaultHeader;
 
   return (
     <AnimatePresence>
@@ -28,11 +42,29 @@ export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children, si
             className={`bg-white rounded-xl shadow-lg w-full ${widthClass} flex flex-col`}
             style={{ maxHeight: '90vh' }}
           >
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0">
-              <h2 className="text-base font-semibold text-slate-800">{title}</h2>
+            <div className={`flex items-start justify-between ${headerCls}`}>
+              <div>
+                <h2
+                  className={`text-base font-semibold ${headerClassName ? 'text-white' : 'text-slate-800'
+                    }`}
+                >
+                  {title}
+                </h2>
+                {subtitle && (
+                  <p
+                    className={`text-xs mt-0.5 ${headerClassName ? 'text-white/80' : 'text-slate-400'
+                      }`}
+                  >
+                    {subtitle}
+                  </p>
+                )}
+              </div>
               <button
                 onClick={onClose}
-                className="text-slate-400 hover:text-slate-600 text-sm"
+                className={`text-sm mt-0.5 ${headerClassName
+                    ? 'text-white/70 hover:text-white'
+                    : 'text-slate-400 hover:text-slate-600'
+                  }`}
               >
                 ✕
               </button>
@@ -46,5 +78,3 @@ export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children, si
     </AnimatePresence>
   );
 };
-
-
