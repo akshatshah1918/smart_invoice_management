@@ -10,12 +10,28 @@ import { UpdateSupplierDto } from './dto/update-supplier.dto';
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Controller('suppliers')
 export class SuppliersController {
-  constructor(private suppliers: SuppliersService) {}
+  constructor(private suppliers: SuppliersService) { }
+
+  @Permissions('supplier.read')
+  @Get('stats')
+  getStats() {
+    return this.suppliers.getStats();
+  }
 
   @Permissions('supplier.read')
   @Get()
-  findAll(@Query('search') search?: string, @Query('status') status?: Status) {
-    return this.suppliers.findAll({ search, status });
+  findAll(
+    @Query('search') search?: string,
+    @Query('status') status?: Status,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.suppliers.findAll({
+      search,
+      status,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 
   @Permissions('supplier.create')
@@ -48,4 +64,3 @@ export class SuppliersController {
     return this.suppliers.remove(Number(id));
   }
 }
-
