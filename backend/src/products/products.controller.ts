@@ -10,12 +10,28 @@ import { UpdateProductDto } from './dto/update-product.dto';
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Controller('products')
 export class ProductsController {
-  constructor(private products: ProductsService) {}
+  constructor(private products: ProductsService) { }
+
+  @Permissions('product.read')
+  @Get('stats')
+  getStats() {
+    return this.products.getStats();
+  }
 
   @Permissions('product.read')
   @Get()
-  findAll(@Query('search') search?: string, @Query('status') status?: Status) {
-    return this.products.findAll({ search, status });
+  findAll(
+    @Query('search') search?: string,
+    @Query('status') status?: Status,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.products.findAll({
+      search,
+      status,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 
   @Permissions('product.create')
@@ -48,4 +64,3 @@ export class ProductsController {
     return this.products.remove(Number(id));
   }
 }
-

@@ -10,12 +10,28 @@ import { UpdateBuyerDto } from './dto/update-buyer.dto';
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Controller('buyers')
 export class BuyersController {
-  constructor(private buyers: BuyersService) {}
+  constructor(private buyers: BuyersService) { }
+
+  @Permissions('buyer.read')
+  @Get('stats')
+  getStats() {
+    return this.buyers.getStats();
+  }
 
   @Permissions('buyer.read')
   @Get()
-  findAll(@Query('search') search?: string, @Query('status') status?: Status) {
-    return this.buyers.findAll({ search, status });
+  findAll(
+    @Query('search') search?: string,
+    @Query('status') status?: Status,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.buyers.findAll({
+      search,
+      status,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 
   @Permissions('buyer.create')
@@ -48,4 +64,3 @@ export class BuyersController {
     return this.buyers.remove(Number(id));
   }
 }
-

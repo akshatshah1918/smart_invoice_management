@@ -6,29 +6,77 @@ import { UpdateBuyerDto } from './dto/update-buyer.dto';
 
 @Injectable()
 export class BuyersService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
-  findAll(params: { search?: string; status?: Status }) {
+  async getStats() {
+    const [totalBuyers, activeBuyers, gstRegistered, locations] =
+      await Promise.all([
+        this.prisma.buyer.count(),
+        this.prisma.buyer.count({ where: { status: Status.ACTIVE } }),
+        this.prisma.buyer.count({
+          where: {
+            gstin: { not: null },
+            NOT: { gstin: '' },
+          },
+        }),
+        this.prisma.buyer.findMany({
+          where: { location: { not: null } },
+          select: { location: true },
+          distinct: ['location'],
+        }),
+      ]);
+
+    return {
+      totalBuyers,
+      activeBuyers,
+      gstRegistered,
+      totalLocations: locations.length,
+    };
+  }
+
+  async findAll(params: {
+    search?: string;
+    status?: Status;
+    page?: number;
+    limit?: number;
+  }) {
     const search = params.search?.trim();
     const status = params.status ?? Status.ACTIVE;
+    const page = Math.max(1, params.page ?? 1);
+    const limit = Math.max(1, Math.min(100, params.limit ?? 10));
+    const skip = (page - 1) * limit;
 
-    return this.prisma.buyer.findMany({
-      where: {
-        status,
-        ...(search
-          ? {
-              OR: [
-                { name: { contains: search, mode: 'insensitive' } },
-                { email: { contains: search, mode: 'insensitive' } },
-                { contact: { contains: search, mode: 'insensitive' } },
-                { gstin: { contains: search, mode: 'insensitive' } },
-                { location: { contains: search, mode: 'insensitive' } },
-              ],
-            }
-          : {}),
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    const where = {
+      status,
+      ...(search
+        ? {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' as const } },
+            { email: { contains: search, mode: 'insensitive' as const } },
+            { contact: { contains: search, mode: 'insensitive' as const } },
+            { gstin: { contains: search, mode: 'insensitive' as const } },
+            { location: { contains: search, mode: 'insensitive' as const } },
+          ],
+        }
+        : {}),
+    };
+
+    const [data, total] = await Promise.all([
+      this.prisma.buyer.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      this.prisma.buyer.count({ where }),
+    ]);
+
+    return {
+      data,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
   create(dto: CreateBuyerDto) {
@@ -60,4 +108,3 @@ export class BuyersService {
     if (!existing) throw new NotFoundException('Buyer not found');
   }
 }
-
