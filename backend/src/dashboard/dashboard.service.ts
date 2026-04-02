@@ -14,7 +14,7 @@ export class DashboardService {
         this.prisma.buyer.count({ where: { status: Status.ACTIVE } }),
         this.prisma.product.count({ where: { status: Status.ACTIVE } }),
         this.prisma.invoice.count({ where: { status: InvoiceStatus.DRAFT } }),
-        this.prisma.invoice.count({ where: { status: InvoiceStatus.COMPLETED } }),
+        this.prisma.invoice.count({ where: { status: InvoiceStatus.PAID } }),
       ]);
 
     return {

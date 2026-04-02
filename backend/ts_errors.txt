@@ -1,0 +1,19 @@
+src/analytics/analytics.service.ts(11,44): error TS2339: Property 'COMPLETED' does not exist on type '{ DRAFT: "DRAFT"; UNPAID: "UNPAID"; PARTIAL: "PARTIAL"; PAID: "PAID"; }'.
+src/dashboard/dashboard.service.ts(17,68): error TS2339: Property 'COMPLETED' does not exist on type '{ DRAFT: "DRAFT"; UNPAID: "UNPAID"; PARTIAL: "PARTIAL"; PAID: "PAID"; }'.
+src/invoices/dto/add-payment.dto.ts(7,3): error TS2564: Property 'amount' has no initializer and is not definitely assigned in the constructor.
+src/invoices/dto/add-payment.dto.ts(10,3): error TS2564: Property 'method' has no initializer and is not definitely assigned in the constructor.
+src/invoices/dto/create-invoice.dto.ts(11,3): error TS2564: Property 'name' has no initializer and is not definitely assigned in the constructor.
+src/invoices/dto/create-invoice.dto.ts(15,3): error TS2564: Property 'qty' has no initializer and is not definitely assigned in the constructor.
+src/invoices/dto/create-invoice.dto.ts(19,3): error TS2564: Property 'unitPrice' has no initializer and is not definitely assigned in the constructor.
+src/invoices/dto/create-invoice.dto.ts(34,3): error TS2564: Property 'name' has no initializer and is not definitely assigned in the constructor.
+src/invoices/dto/create-invoice.dto.ts(37,3): error TS2564: Property 'amount' has no initializer and is not definitely assigned in the constructor.
+src/invoices/dto/update-invoice.dto.ts(1,29): error TS2307: Cannot find module '@nestjs/mapped-types' or its corresponding type declarations.
+src/invoices/invoices.service.ts(160,13): error TS2339: Property 'items' does not exist on type 'UpdateInvoiceDto'.
+src/invoices/invoices.service.ts(160,20): error TS2339: Property 'extraCharges' does not exist on type 'UpdateInvoiceDto'.
+src/invoices/invoices.service.ts(176,27): error TS2339: Property 'invoiceDate' does not exist on type '{}'.
+src/invoices/invoices.service.ts(176,55): error TS2339: Property 'invoiceDate' does not exist on type '{}'.
+src/invoices/invoices.service.ts(177,23): error TS2339: Property 'dueDate' does not exist on type '{}'.
+src/invoices/invoices.service.ts(177,47): error TS2339: Property 'dueDate' does not exist on type '{}'.
+src/invoices/invoices.service.ts(178,28): error TS2339: Property 'deliveryDate' does not exist on type '{}'.
+src/invoices/invoices.service.ts(178,57): error TS2339: Property 'deliveryDate' does not exist on type '{}'.
+src/invoices/invoices.service.ts(457,46): error TS2322: Type '"new"' is not assignable to type 'boolean | "shell" | undefined'.

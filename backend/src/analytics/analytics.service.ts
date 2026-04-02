@@ -8,7 +8,7 @@ export class AnalyticsService {
 
     async totalRevenue(): Promise<{ totalRevenue: number }> {
         const count = await this.prisma.invoice.count({
-            where: { status: InvoiceStatus.COMPLETED },
+            where: { status: InvoiceStatus.PAID },
         });
 
         return { totalRevenue: count };
