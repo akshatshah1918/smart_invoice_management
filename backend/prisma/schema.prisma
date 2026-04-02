@@ -61,38 +61,97 @@ model Supplier {
 }
 
 model Buyer {
-  id        Int      @id @default(autoincrement())
+  id        Int       @id @default(autoincrement())
   name      String
   email     String?
   contact   String?
   gstin     String?
-  location  String?
-  status    Status   @default(ACTIVE)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  location     String?
+  addressLine1 String?
+  addressLine2 String?
+  city         String?
+  state        String?
+  pincode      String?
+  country      String?
+  status       Status    @default(ACTIVE)
+  invoices  Invoice[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 }
 
 model Product {
-  id         Int       @id @default(autoincrement())
-  sku        String    @unique
-  name       String
-  category   String?
-  supplierId Int?
-  supplier   Supplier? @relation(fields: [supplierId], references: [id])
-  price      Float     @default(0)
-  stock      Int       @default(0)
-  hsnSac     String?
-  status     Status    @default(ACTIVE)
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  id           Int           @id @default(autoincrement())
+  sku          String        @unique
+  name         String
+  category     String?
+  supplierId   Int?
+  supplier     Supplier?     @relation(fields: [supplierId], references: [id])
+  price        Float         @default(0)
+  stock        Int           @default(0)
+  hsnSac       String?
+  gstRate      Float         @default(0)
+  status       Status        @default(ACTIVE)
+  invoiceItems InvoiceItem[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 }
 
 model Invoice {
-  id        Int       @id @default(autoincrement())
-  number    String    @unique
-  status    InvoiceStatus @default(DRAFT)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id                Int           @id @default(autoincrement())
+  invoiceNumber     String?       @unique
+  referenceNumber   String?
+  buyerId           Int?
+  buyer             Buyer?        @relation(fields: [buyerId], references: [id])
+  status            InvoiceStatus @default(DRAFT)
+  paymentType       PaymentType   @default(CASH)
+  invoiceDate       DateTime      @default(now())
+  dueDate           DateTime?
+  deliveryDate      DateTime?
+  subtotal          Float         @default(0)
+  taxAmount         Float         @default(0)
+  extraChargesTotal Float         @default(0)
+  totalAmount       Float         @default(0)
+  paidAmount        Float         @default(0)
+  balanceAmount     Float         @default(0)
+  notes             String?
+  signatureUrl      String?
+  items             InvoiceItem[]
+  payments          Payment[]
+  extraCharges      ExtraCharge[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+}
+
+model InvoiceItem {
+  id         Int      @id @default(autoincrement())
+  invoiceId  Int
+  invoice    Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  productId  Int?
+  product    Product? @relation(fields: [productId], references: [id])
+  name       String
+  qty        Float    @default(1)
+  unitPrice  Float    @default(0)
+  discount   Float    @default(0)
+  taxPercent Float    @default(0)
+  total      Float    @default(0)
+}
+
+model Payment {
+  id        Int           @id @default(autoincrement())
+  invoiceId Int
+  invoice   Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount    Float
+  method    PaymentMethod @default(CASH)
+  reference String?
+  paidAt    DateTime      @default(now())
+}
+
+model ExtraCharge {
+  id        Int     @id @default(autoincrement())
+  invoiceId Int
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  name      String
+  amount    Float   @default(0)
 }
 
 enum Status {
@@ -102,6 +161,24 @@ enum Status {
 
 enum InvoiceStatus {
   DRAFT
-  COMPLETED
+  UNPAID
+  PARTIAL
+  PAID
 }
 
+enum PaymentType {
+  CASH
+  CARD
+  UPI
+  BANK_TRANSFER
+  CHEQUE
+  CREDIT
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  UPI
+  BANK_TRANSFER
+  CHEQUE
+}

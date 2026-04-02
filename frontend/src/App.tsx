@@ -11,7 +11,8 @@ import { SuppliersPage } from './pages/suppliers/SuppliersPage';
 import { ProductsPage } from './pages/products/ProductsPage';
 import { RolesPage } from './pages/roles/RolesPage';
 import { PermissionsPage } from './pages/permissions/PermissionsPage';
-import { InvoicesPage } from './pages/placeholder/InvoicesPage';
+import { InvoicesPage } from './pages/invoices/InvoicesPage';
+import { CreateInvoicePage } from './pages/invoices/CreateInvoicePage';
 import { PaymentsPage } from './pages/placeholder/PaymentsPage';
 import { OrdersPage } from './pages/placeholder/OrdersPage';
 
@@ -32,6 +33,8 @@ const App: React.FC = () => {
             <Route path="/roles" element={<RolesPage />} />
             <Route path="/permissions" element={<PermissionsPage />} />
             <Route path="/invoices" element={<InvoicesPage />} />
+            <Route path="/invoices/new" element={<CreateInvoicePage />} />
+            <Route path="/invoices/:id/edit" element={<CreateInvoicePage />} />
             <Route path="/payments" element={<PaymentsPage />} />
             <Route path="/orders" element={<OrdersPage />} />
           </Route>
@@ -44,4 +47,3 @@ const App: React.FC = () => {
 };
 
 export default App;
-
