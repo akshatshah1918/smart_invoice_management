@@ -15,6 +15,7 @@ import { InvoicesPage } from './pages/invoices/InvoicesPage';
 import { CreateInvoicePage } from './pages/invoices/CreateInvoicePage';
 import { PaymentsPage } from './pages/placeholder/PaymentsPage';
 import { OrdersPage } from './pages/placeholder/OrdersPage';
+import { DaybookPage } from './pages/daybook/DaybookPage';
 
 const App: React.FC = () => {
   return (
@@ -28,15 +29,19 @@ const App: React.FC = () => {
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/users" element={<UsersPage />} />
             <Route path="/buyers" element={<BuyersPage />} />
+            <Route path="/buyers/create" element={<BuyersPage />} />
             <Route path="/suppliers" element={<SuppliersPage />} />
             <Route path="/products" element={<ProductsPage />} />
+            <Route path="/products/create" element={<ProductsPage />} />
             <Route path="/roles" element={<RolesPage />} />
             <Route path="/permissions" element={<PermissionsPage />} />
             <Route path="/invoices" element={<InvoicesPage />} />
             <Route path="/invoices/new" element={<CreateInvoicePage />} />
+            <Route path="/invoices/create" element={<CreateInvoicePage />} />
             <Route path="/invoices/:id/edit" element={<CreateInvoicePage />} />
             <Route path="/payments" element={<PaymentsPage />} />
             <Route path="/orders" element={<OrdersPage />} />
+            <Route path="/daybook" element={<DaybookPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
