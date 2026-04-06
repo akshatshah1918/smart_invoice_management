@@ -9,6 +9,7 @@ import { ProductsModule } from './products/products.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { InvoicesModule } from './invoices/invoices.module';
+import { PaymentsModule } from './payments/payments.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -24,7 +25,9 @@ import { PrismaModule } from './prisma/prisma.module';
     DashboardModule,
     AnalyticsModule,
     InvoicesModule,
+    PaymentsModule,
   ],
 })
 export class AppModule { }
+
 

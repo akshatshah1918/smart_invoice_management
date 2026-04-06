@@ -6,6 +6,7 @@ import { Badge } from '../../components/ui/Badge';
 import { api } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { Modal } from '../../components/ui/Modal';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/ToastContext';
 import { Users, UserCheck, ShieldCheck, Briefcase } from 'lucide-react';
 
@@ -102,6 +103,7 @@ export const UsersPage: React.FC = () => {
   const [form, setForm] = useState<FormData>(EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
   const [touched, setTouched] = useState<Set<string>>(new Set());
+  const [confirmConfig, setConfirmConfig] = useState<{ title: string; description: string; action: () => void } | null>(null);
   const { hasPermission } = useAuth();
   const { showToast } = useToast();
 
@@ -137,23 +139,36 @@ export const UsersPage: React.FC = () => {
 
   const refreshAll = () => { fetchUsers(); fetchStats(); };
 
-  // --- Actions (unchanged) ---
+  // --- Actions ---
   const handleArchive = async (row: UserRow) => {
-    await api.patch(`/users/${row.id}/archive`);
-    showToast('User archived');
-    refreshAll();
+    setConfirmConfig({
+      title: 'Archive User',
+      description: 'Are you sure you want to archive this item?',
+      action: async () => {
+        await api.patch(`/users/${row.id}/archive`);
+        showToast('User archived');
+        refreshAll();
+      }
+    });
   };
 
   const handleRestore = async (row: UserRow) => {
+    // Restore is generally non-destructive, but we keep it immediate
     await api.patch(`/users/${row.id}/restore`);
     showToast('User restored');
     refreshAll();
   };
 
   const handleDelete = async (row: UserRow) => {
-    await api.delete(`/users/${row.id}`);
-    showToast('User deleted');
-    refreshAll();
+    setConfirmConfig({
+      title: 'Delete User',
+      description: 'Are you sure you want to delete this item? This action cannot be undone.',
+      action: async () => {
+        await api.delete(`/users/${row.id}`);
+        showToast('User deleted');
+        refreshAll();
+      }
+    });
   };
 
   // --- Form helpers ---
@@ -584,6 +599,18 @@ export const UsersPage: React.FC = () => {
             </div>
           </form>
         </Modal>
+
+        {/* Confirmation Modal */}
+        <ConfirmDialog
+          open={!!confirmConfig}
+          title={confirmConfig?.title || ''}
+          description={confirmConfig?.description}
+          onClose={() => setConfirmConfig(null)}
+          onConfirm={() => {
+            if (confirmConfig) confirmConfig.action();
+            setConfirmConfig(null);
+          }}
+        />
       </div>
     </Layout>
   );

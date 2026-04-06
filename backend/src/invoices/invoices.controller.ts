@@ -34,6 +34,13 @@ export class InvoicesController {
     return this.invoices.getKpis();
   }
 
+  // GET /invoices/orders-analytics
+  @Permissions('invoice.read')
+  @Get('orders-analytics')
+  getOrdersAnalytics() {
+    return this.invoices.getOrdersAnalytics();
+  }
+
   // GET /invoices
   @Permissions('invoice.read')
   @Get()
@@ -117,13 +124,14 @@ export class InvoicesController {
     return this.invoices.remove(Number(id));
   }
 
-  // GET /invoices/:id/pdf  — returns HTML (browser handles print-to-PDF)
+  // GET /invoices/:id/pdf  — returns a real PDF via Puppeteer
   @Permissions('invoice.read')
   @Get(':id/pdf')
   async getPdf(@Param('id') id: string, @Res() res: Response) {
-    const html = await this.invoices.generatePdfHtml(Number(id));
-    res.setHeader('Content-Type', 'text/html');
-    res.send(html);
+    const pdfBuffer = await this.invoices.generatePdfBuffer(Number(id));
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="Invoice-${id}.pdf"`);
+    res.send(pdfBuffer);
   }
 
   // POST /invoices/:id/email

@@ -4,6 +4,7 @@ import { DataTable } from '../../components/ui/DataTable';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { Modal } from '../../components/ui/Modal';
 import { Badge } from '../../components/ui/Badge';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { api } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
@@ -205,6 +206,7 @@ export const BuyersPage: React.FC = () => {
   const [form, setForm] = useState<FormData>(EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
   const [touched, setTouched] = useState(false);
+  const [confirmConfig, setConfirmConfig] = useState<{ title: string; description: string; action: () => void } | null>(null);
 
   const { hasPermission } = useAuth();
   const { showToast } = useToast();
@@ -352,10 +354,16 @@ export const BuyersPage: React.FC = () => {
   /* ── CRUD Handlers ── */
 
   const handleArchive = async (row: BuyerRow) => {
-    await api.patch(`/buyers/${row.id}/archive`);
-    showToast('Buyer archived');
-    fetchBuyers();
-    fetchStats();
+    setConfirmConfig({
+      title: 'Archive Buyer',
+      description: 'Are you sure you want to archive this item?',
+      action: async () => {
+        await api.patch(`/buyers/${row.id}/archive`);
+        showToast('Buyer archived');
+        fetchBuyers();
+        fetchStats();
+      }
+    });
   };
 
   const handleRestore = async (row: BuyerRow) => {
@@ -366,10 +374,16 @@ export const BuyersPage: React.FC = () => {
   };
 
   const handleDelete = async (row: BuyerRow) => {
-    await api.delete(`/buyers/${row.id}`);
-    showToast('Buyer deleted');
-    fetchBuyers();
-    fetchStats();
+    setConfirmConfig({
+      title: 'Delete Buyer',
+      description: 'Are you sure you want to delete this item? This action cannot be undone.',
+      action: async () => {
+        await api.delete(`/buyers/${row.id}`);
+        showToast('Buyer deleted');
+        fetchBuyers();
+        fetchStats();
+      }
+    });
   };
 
   const handleSave = async () => {
@@ -694,6 +708,18 @@ export const BuyersPage: React.FC = () => {
           </div>
         </div>
       </Modal>
+
+      {/* Confirmation Modal */}
+      <ConfirmDialog
+        open={!!confirmConfig}
+        title={confirmConfig?.title || ''}
+        description={confirmConfig?.description}
+        onClose={() => setConfirmConfig(null)}
+        onConfirm={() => {
+          if (confirmConfig) confirmConfig.action();
+          setConfirmConfig(null);
+        }}
+      />
     </Layout>
   );
 };
