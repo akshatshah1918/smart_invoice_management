@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { DashboardService } from './dashboard.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { PermissionsGuard } from '../rbac/permissions.guard';
@@ -13,6 +13,12 @@ export class DashboardController {
   @Get('stats')
   stats() {
     return this.dashboard.stats();
+  }
+
+  @Permissions('dashboard.read')
+  @Get('analytics')
+  analytics(@Query('range') range?: string) {
+    return this.dashboard.analytics(range || 'month');
   }
 }
 
