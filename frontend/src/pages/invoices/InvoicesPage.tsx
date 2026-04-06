@@ -4,6 +4,7 @@ import { Layout } from '../../components/layout/Layout';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { api } from '../../lib/api';
 import { useToast } from '../../components/ui/ToastContext';
 import {
@@ -302,6 +303,7 @@ export const InvoicesPage: React.FC = () => {
   // Modals
   const [paymentModal, setPaymentModal] = useState<InvoiceRow | null>(null);
   const [emailModal, setEmailModal] = useState<InvoiceRow | null>(null);
+  const [confirmConfig, setConfirmConfig] = useState<{ title: string; description: string; action: () => void } | null>(null);
 
   // Debounce search
   const searchTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -343,28 +345,46 @@ export const InvoicesPage: React.FC = () => {
   useEffect(() => { fetchInvoices(); }, [fetchInvoices]);
 
   const handleDelete = async (inv: InvoiceRow) => {
-    if (!confirm(`Delete invoice ${inv.invoiceNumber ?? '#' + inv.id}?`)) return;
-    try {
-      await api.delete(`/invoices/${inv.id}`);
-      showToast('Invoice deleted');
-      fetchInvoices();
-      fetchKpis();
-    } catch { showToast('Failed to delete invoice'); }
+    setConfirmConfig({
+      title: 'Delete Invoice',
+      description: 'Are you sure you want to delete this item? This action cannot be undone.',
+      action: async () => {
+        try {
+          await api.delete(`/invoices/${inv.id}`);
+          showToast('Invoice deleted');
+          fetchInvoices();
+          fetchKpis();
+        } catch { showToast('Failed to delete invoice'); }
+      }
+    });
   };
 
-  const handleViewPdf = (inv: InvoiceRow) => {
-    window.open(`http://localhost:3000/invoices/${inv.id}/pdf`, '_blank');
+  const handleViewPdf = async (inv: InvoiceRow) => {
+    try {
+      const res = await api.get(`/invoices/${inv.id}/pdf`, { responseType: 'blob' });
+      const blob = new Blob([res.data], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank');
+    } catch {
+      showToast('Failed to generate PDF');
+    }
   };
 
   const handleMarkPaid = async (inv: InvoiceRow) => {
-    try {
-      await api.post(`/invoices/${inv.id}/mark-paid`);
-      showToast('Invoice marked as fully paid');
-      fetchInvoices();
-      fetchKpis();
-    } catch (e: any) {
-      showToast(e.response?.data?.message ?? 'Failed');
-    }
+    setConfirmConfig({
+      title: 'Mark as Fully Paid',
+      description: 'Are you sure you want to mark this invoice as fully paid?',
+      action: async () => {
+        try {
+          await api.post(`/invoices/${inv.id}/mark-paid`);
+          showToast('Invoice marked as fully paid');
+          fetchInvoices();
+          fetchKpis();
+        } catch (e: any) {
+          showToast(e.response?.data?.message ?? 'Failed to mark as paid');
+        }
+      }
+    });
   };
 
   return (
@@ -620,6 +640,17 @@ export const InvoicesPage: React.FC = () => {
         open={!!emailModal}
         invoice={emailModal}
         onClose={() => setEmailModal(null)}
+      />
+      {/* Confirmation Modal */}
+      <ConfirmDialog
+        open={!!confirmConfig}
+        title={confirmConfig?.title || ''}
+        description={confirmConfig?.description}
+        onClose={() => setConfirmConfig(null)}
+        onConfirm={() => {
+          if (confirmConfig) confirmConfig.action();
+          setConfirmConfig(null);
+        }}
       />
     </Layout>
   );

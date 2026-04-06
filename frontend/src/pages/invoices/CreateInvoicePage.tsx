@@ -402,6 +402,36 @@ export const CreateInvoicePage: React.FC = () => {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleSignatureUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      showToast('Please upload an image file (PNG, JPG, GIF)');
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('Image size should be less than 2MB');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      if (event.target?.result && typeof event.target.result === 'string') {
+        setForm(f => ({ ...f, signatureUrl: event.target!.result as string }));
+      }
+    };
+    reader.readAsDataURL(file);
+    
+    // clear input so same file can be selected again if removed
+    if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+    }
+  };
+
   // Load existing invoice for edit
   const loadInvoice = useCallback(() => {
     if (!isEdit) return;
@@ -543,7 +573,12 @@ export const CreateInvoicePage: React.FC = () => {
       }
 
       if (action === 'print' && activeInvoiceId) {
-        window.open(`http://localhost:3000/invoices/${activeInvoiceId}/pdf`, '_blank');
+        try {
+          const pdfRes = await api.get(`/invoices/${activeInvoiceId}/pdf`, { responseType: 'blob' });
+          const blob = new Blob([pdfRes.data], { type: 'application/pdf' });
+          const url = URL.createObjectURL(blob);
+          window.open(url, '_blank');
+        } catch { /* PDF open failed silently */ }
         showToast(isEdit ? 'Invoice updated' : 'Invoice saved');
       } else {
         showToast(action === 'draft' ? 'Draft saved' : isEdit ? 'Invoice updated' : 'Invoice saved successfully');
@@ -867,14 +902,21 @@ export const CreateInvoicePage: React.FC = () => {
                     </div>
                   ) : (
                     <div>
-                      <button className="w-full bg-[#2950da] hover:bg-[#2041b6] text-white py-2.5 rounded-lg text-sm font-medium transition shadow-sm flex justify-center items-center gap-2">
+                      <input 
+                        type="file" 
+                        ref={fileInputRef} 
+                        onChange={handleSignatureUpload} 
+                        accept="image/png, image/jpeg, image/gif" 
+                        className="hidden" 
+                      />
+                      <button 
+                        onClick={() => fileInputRef.current?.click()} 
+                        className="w-full bg-[#2950da] hover:bg-[#2041b6] text-white py-2.5 rounded-lg text-sm font-medium transition shadow-sm flex justify-center items-center gap-2"
+                      >
                          <span className="w-4 h-4 rounded border-2 border-white flex items-center justify-center text-[10px] font-bold">P</span>
                          Upload Signature Image
                       </button>
                       <p className="text-[10px] text-slate-400 mt-2 text-center text-medium">Upload a PNG, JPG, or GIF image (max 2MB)</p>
-                      
-                      {/* Temporary direct input for preview purposes */}
-                      <input type="text" value={form.signatureUrl} onChange={e => setForm(f=>({...f, signatureUrl:e.target.value}))} placeholder="Paste image url here temporarily" className="mt-4 w-full text-xs p-1 border rounded" />
                     </div>
                   )}
                 </div>

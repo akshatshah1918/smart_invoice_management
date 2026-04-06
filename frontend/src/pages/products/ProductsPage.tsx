@@ -4,6 +4,7 @@ import { DataTable } from '../../components/ui/DataTable';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { Modal } from '../../components/ui/Modal';
 import { Badge } from '../../components/ui/Badge';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { api } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
@@ -194,6 +195,7 @@ export const ProductsPage: React.FC = () => {
   const [form, setForm] = useState<FormData>(EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
   const [touched, setTouched] = useState(false);
+  const [confirmConfig, setConfirmConfig] = useState<{ title: string; description: string; action: () => void } | null>(null);
 
   const { hasPermission } = useAuth();
   const { showToast } = useToast();
@@ -308,10 +310,16 @@ export const ProductsPage: React.FC = () => {
   /* ── CRUD Handlers ── */
 
   const handleArchive = async (row: ProductRow) => {
-    await api.patch(`/products/${row.id}/archive`);
-    showToast('Product archived');
-    fetchProducts();
-    fetchStats();
+    setConfirmConfig({
+      title: 'Archive Product',
+      description: 'Are you sure you want to archive this item?',
+      action: async () => {
+        await api.patch(`/products/${row.id}/archive`);
+        showToast('Product archived');
+        fetchProducts();
+        fetchStats();
+      }
+    });
   };
 
   const handleRestore = async (row: ProductRow) => {
@@ -322,10 +330,16 @@ export const ProductsPage: React.FC = () => {
   };
 
   const handleDelete = async (row: ProductRow) => {
-    await api.delete(`/products/${row.id}`);
-    showToast('Product deleted');
-    fetchProducts();
-    fetchStats();
+    setConfirmConfig({
+      title: 'Delete Product',
+      description: 'Are you sure you want to delete this item? This action cannot be undone.',
+      action: async () => {
+        await api.delete(`/products/${row.id}`);
+        showToast('Product deleted');
+        fetchProducts();
+        fetchStats();
+      }
+    });
   };
 
   const handleSave = async () => {
@@ -439,13 +453,13 @@ export const ProductsPage: React.FC = () => {
               header: 'Stock',
               render: (row) => {
                 const stock = row.stock;
-                let variant: 'green' | 'amber' | 'red' = 'green';
+                let variant: 'green' | 'purple' | 'red' = 'green';
                 let label = `In Stock (${stock})`;
                 if (stock < 5) {
                   variant = 'red';
                   label = `Low (${stock})`;
                 } else if (stock < 10) {
-                  variant = 'amber';
+                  variant = 'purple';
                   label = `Medium (${stock})`;
                 }
                 return <Badge label={label} variant={variant} />;
@@ -666,6 +680,18 @@ export const ProductsPage: React.FC = () => {
           </div>
         </div>
       </Modal>
+
+      {/* Confirmation Modal */}
+      <ConfirmDialog
+        open={!!confirmConfig}
+        title={confirmConfig?.title || ''}
+        description={confirmConfig?.description}
+        onClose={() => setConfirmConfig(null)}
+        onConfirm={() => {
+          if (confirmConfig) confirmConfig.action();
+          setConfirmConfig(null);
+        }}
+      />
     </Layout>
   );
 };

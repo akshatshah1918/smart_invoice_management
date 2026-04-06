@@ -3,6 +3,7 @@ import { Layout } from '../../components/layout/Layout';
 import { DataTable } from '../../components/ui/DataTable';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { Modal } from '../../components/ui/Modal';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { api } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
@@ -177,6 +178,7 @@ export const SuppliersPage: React.FC = () => {
   const [form, setForm] = useState<FormData>(EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
   const [touched, setTouched] = useState(false);
+  const [confirmConfig, setConfirmConfig] = useState<{ title: string; description: string; action: () => void } | null>(null);
 
   const { hasPermission } = useAuth();
   const { showToast } = useToast();
@@ -324,10 +326,16 @@ export const SuppliersPage: React.FC = () => {
   /* ── CRUD Handlers ── */
 
   const handleArchive = async (row: SupplierRow) => {
-    await api.patch(`/suppliers/${row.id}/archive`);
-    showToast('Supplier archived');
-    fetchSuppliers();
-    fetchStats();
+    setConfirmConfig({
+      title: 'Archive Supplier',
+      description: 'Are you sure you want to archive this item?',
+      action: async () => {
+        await api.patch(`/suppliers/${row.id}/archive`);
+        showToast('Supplier archived');
+        fetchSuppliers();
+        fetchStats();
+      }
+    });
   };
 
   const handleRestore = async (row: SupplierRow) => {
@@ -338,10 +346,16 @@ export const SuppliersPage: React.FC = () => {
   };
 
   const handleDelete = async (row: SupplierRow) => {
-    await api.delete(`/suppliers/${row.id}`);
-    showToast('Supplier deleted');
-    fetchSuppliers();
-    fetchStats();
+    setConfirmConfig({
+      title: 'Delete Supplier',
+      description: 'Are you sure you want to delete this item? This action cannot be undone.',
+      action: async () => {
+        await api.delete(`/suppliers/${row.id}`);
+        showToast('Supplier deleted');
+        fetchSuppliers();
+        fetchStats();
+      }
+    });
   };
 
   const handleSave = async () => {
@@ -638,6 +652,18 @@ export const SuppliersPage: React.FC = () => {
           </div>
         </div>
       </Modal>
+
+      {/* Confirmation Modal */}
+      <ConfirmDialog
+        open={!!confirmConfig}
+        title={confirmConfig?.title || ''}
+        description={confirmConfig?.description}
+        onClose={() => setConfirmConfig(null)}
+        onConfirm={() => {
+          if (confirmConfig) confirmConfig.action();
+          setConfirmConfig(null);
+        }}
+      />
     </Layout>
   );
 };

@@ -29,7 +29,7 @@ export const Sidebar: React.FC = () => {
   const roleConfig = user ? getRoleConfig(user.role.key) : null;
 
   return (
-    <aside className="w-64 bg-white border-r border-slate-200 shadow-sm flex flex-col h-screen">
+    <aside className="w-64 fixed top-0 left-0 h-screen bg-white border-r border-slate-200 shadow-sm flex flex-col z-40">
       <div className="px-6 py-5 border-b border-slate-100 flex-shrink-0">
         <motion.div
           initial={{ opacity: 0, y: -8 }}
