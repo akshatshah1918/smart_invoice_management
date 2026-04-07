@@ -63,4 +63,28 @@ export class BuyersController {
   remove(@Param('id') id: string) {
     return this.buyers.remove(Number(id));
   }
+
+  @Permissions('buyer.read')
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.buyers.findOne(Number(id));
+  }
+
+  @Permissions('buyer.read')
+  @Get(':id/ledger')
+  getLedger(@Param('id') id: string) {
+    return this.buyers.getLedger(Number(id));
+  }
+
+  @Permissions('buyer.read')
+  @Get(':id/invoices')
+  getInvoices(@Param('id') id: string) {
+    return this.buyers.getInvoices(Number(id));
+  }
+
+  @Permissions('buyer.read')
+  @Get(':id/payments')
+  getPayments(@Param('id') id: string) {
+    return this.buyers.getPayments(Number(id));
+  }
 }

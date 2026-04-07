@@ -8,7 +8,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { api } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/ui/ToastContext';
-import { ShieldCheck, Users, Key, Layers } from 'lucide-react';
+import { ShieldCheck, Users, Key, Layers, ArrowLeft, Pencil, Trash2, Shield } from 'lucide-react';
 
 /* ───── Types ───── */
 
@@ -49,7 +49,6 @@ export const RolesPage: React.FC = () => {
 
   // Modals
   const [permModal, setPermModal] = useState(false);
-  const [addModal, setAddModal] = useState(false);
   const [editModal, setEditModal] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState(false);
 
@@ -57,8 +56,10 @@ export const RolesPage: React.FC = () => {
   const [selectedPermIds, setSelectedPermIds] = useState<number[]>([]);
 
   // Add role form
+  const [isCreatingRole, setIsCreatingRole] = useState(false);
   const [newRoleName, setNewRoleName] = useState('');
-  const [newRoleKey, setNewRoleKey] = useState('');
+  const [newRoleDesc, setNewRoleDesc] = useState('');
+  const [newSelectedPerms, setNewSelectedPerms] = useState<number[]>([]);
 
   // Edit role form
   const [editName, setEditName] = useState('');
@@ -67,7 +68,7 @@ export const RolesPage: React.FC = () => {
   // Delete target
   const [deleteTarget, setDeleteTarget] = useState<RoleRow | null>(null);
 
-  const { hasPermission } = useAuth();
+  const { user, hasPermission } = useAuth();
   const { showToast } = useToast();
 
   /* ── Fetchers ── */
@@ -133,15 +134,38 @@ export const RolesPage: React.FC = () => {
 
   /* ── Add Role ── */
 
-  const handleAddRole = async () => {
-    if (!newRoleName.trim() || !newRoleKey.trim()) return;
-    await api.post('/roles', { name: newRoleName.trim(), key: newRoleKey.trim().toUpperCase() });
-    showToast('Role created');
-    setAddModal(false);
-    setNewRoleName('');
-    setNewRoleKey('');
-    fetchRoles();
-    fetchStats();
+  const handleCreateRole = async () => {
+    if (!newRoleName.trim()) return;
+    const key = newRoleName.trim().toUpperCase().replace(/\s+/g, '_');
+    try {
+      const res = await api.post('/roles', { name: newRoleName.trim(), key });
+      const newRole = res.data;
+      if (newSelectedPerms.length > 0) {
+        await api.put(`/roles/${newRole.id}/permissions`, { permissionIds: newSelectedPerms });
+      }
+      showToast('Role created successfully');
+      setNewRoleName('');
+      setNewRoleDesc('');
+      setNewSelectedPerms([]);
+      setIsCreatingRole(false);
+      fetchRoles();
+      fetchStats();
+    } catch {
+      showToast('Failed to create role', 'error');
+    }
+  };
+
+  const toggleCreatePerm = (id: number) => {
+    setNewSelectedPerms(prev => prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]);
+  };
+
+  const setModulePerms = (module: string, assign: boolean) => {
+    const ids = permissionsGrouped[module].map(p => p.id);
+    if (assign) {
+      setNewSelectedPerms(prev => Array.from(new Set([...prev, ...ids])));
+    } else {
+      setNewSelectedPerms(prev => prev.filter(id => !ids.includes(id)));
+    }
   };
 
   /* ── Edit Role ── */
@@ -182,6 +206,20 @@ export const RolesPage: React.FC = () => {
 
   /* ── Helpers ── */
 
+  const canManagePermissions = (currentRole: string, targetRole: string): boolean => {
+    if (!currentRole || !targetRole) return false;
+    const cRole = currentRole.toUpperCase().replace(/_/g, '');
+    const tRole = targetRole.toUpperCase().replace(/_/g, '');
+    
+    if (cRole === 'SUPERADMIN') {
+      return tRole !== 'SUPERADMIN';
+    }
+    if (cRole === 'ADMIN') {
+      return tRole === 'EMPLOYEE' || tRole === 'USER';
+    }
+    return false;
+  };
+
   const formatDate = (iso: string) => {
     try {
       return new Date(iso).toLocaleDateString('en-IN', {
@@ -196,6 +234,140 @@ export const RolesPage: React.FC = () => {
 
   /* ── Render ── */
 
+  if (isCreatingRole) {
+    return (
+      <Layout>
+        <div className="max-w-5xl mx-auto pb-12">
+          {/* Header */}
+          <div className="mb-6">
+            <button
+              onClick={() => setIsCreatingRole(false)}
+              className="flex items-center gap-2 text-sm text-slate-500 hover:text-slate-800 transition mb-4"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Roles
+            </button>
+            <h2 className="text-2xl font-bold text-slate-900">Create New Role</h2>
+            <p className="text-sm text-slate-500 mt-1">Configure role details and system permissions.</p>
+          </div>
+
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mb-6">
+            <div className="p-6 border-b border-slate-100 bg-slate-50/50">
+              <h3 className="text-base font-semibold text-slate-800 mb-1">Role Details</h3>
+              <p className="text-xs text-slate-500 mb-4">Basic information for the system role.</p>
+              
+              <div className="grid gap-5 md:grid-cols-2">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Role Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={newRoleName}
+                    onChange={(e) => setNewRoleName(e.target.value)}
+                    placeholder="e.g. Area Manager"
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Description <span className="text-slate-400 font-normal">(Optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={newRoleDesc}
+                    onChange={(e) => setNewRoleDesc(e.target.value)}
+                    placeholder="Brief details about what this role can do"
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm transition-all"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6">
+              <h3 className="text-base font-semibold text-slate-800 mb-1">Permissions Assignment</h3>
+              <p className="text-xs text-slate-500 mb-6">Select the modules and exact actions this role can perform.</p>
+              
+              <div className="space-y-6">
+                {Object.entries(permissionsGrouped).map(([module, perms]) => {
+                  const moduleSelectedCount = perms.filter(p => newSelectedPerms.includes(p.id)).length;
+                  return (
+                    <div key={module} className="bg-slate-50/50 border border-slate-200 rounded-lg p-5">
+                      <div className="flex items-center justify-between mb-4 pb-4 border-b border-slate-200">
+                        <div>
+                          <h4 className="font-semibold text-slate-800 capitalize flex items-center gap-2">
+                            {module} Module
+                            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                              {moduleSelectedCount} / {perms.length} selected
+                            </span>
+                          </h4>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setModulePerms(module, true)}
+                            className="text-xs font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 px-3 py-1.5 rounded transition"
+                          >
+                            + Add All
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setModulePerms(module, false)}
+                            className="text-xs font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-100 px-3 py-1.5 rounded transition"
+                          >
+                            Remove All
+                          </button>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                        {perms.map(p => (
+                          <label
+                            key={p.id}
+                            className={`flex items-start p-3 border rounded-lg cursor-pointer transition-colors ${
+                              newSelectedPerms.includes(p.id) 
+                                ? 'bg-blue-50/50 border-blue-200' 
+                                : 'bg-white border-slate-200 hover:border-blue-300'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={newSelectedPerms.includes(p.id)}
+                              onChange={() => toggleCreatePerm(p.id)}
+                              className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 w-4 h-4 shrink-0"
+                            />
+                            <div className="ml-3">
+                              <span className="block text-sm font-medium text-slate-800 mb-0.5">{p.key}</span>
+                              <span className="block text-[10px] text-slate-500 leading-tight">{p.name !== p.key ? p.name : p.key}</span>
+                            </div>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 sticky bottom-6 bg-white/80 backdrop-blur-sm p-4 rounded-xl border border-slate-200 shadow-sm">
+            <button
+              onClick={() => setIsCreatingRole(false)}
+              className="px-6 py-2.5 text-sm font-semibold text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 transition"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleCreateRole}
+              className="px-8 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition shadow-sm drop-shadow-sm"
+            >
+              Create Role
+            </button>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
   return (
     <Layout>
       <div className="space-y-6">
@@ -205,26 +377,26 @@ export const RolesPage: React.FC = () => {
           <KpiCard
             label="Total Roles"
             value={stats?.totalRoles ?? '–'}
-            gradient="linear-gradient(135deg,#6366f1,#4f46e5)"
-            icon={<ShieldCheck size={20} />}
+            color="#6366f1"
+            icon={<ShieldCheck size={24} />}
           />
           <KpiCard
             label="Total Users"
             value={stats?.totalUsers ?? '–'}
-            gradient="linear-gradient(135deg,#3b82f6,#2563eb)"
-            icon={<Users size={20} />}
+            color="#3b82f6"
+            icon={<Users size={24} />}
           />
           <KpiCard
             label="Avg Permissions"
             value={stats?.avgPermissions ?? '–'}
-            gradient="linear-gradient(135deg,#f59e0b,#d97706)"
-            icon={<Key size={20} />}
+            color="#f59e0b"
+            icon={<Key size={24} />}
           />
           <KpiCard
             label="Total Permissions"
             value={stats?.totalPermissions ?? '–'}
-            gradient="linear-gradient(135deg,#10b981,#059669)"
-            icon={<Layers size={20} />}
+            color="#10b981"
+            icon={<Layers size={24} />}
           />
         </div>
 
@@ -236,8 +408,8 @@ export const RolesPage: React.FC = () => {
           </div>
           {hasPermission('role.create') && (
             <button
-              onClick={() => setAddModal(true)}
-              className="px-4 py-2 rounded-lg text-sm font-medium bg-primary-600 text-white hover:bg-primary-500 transition-colors shadow-sm"
+              onClick={() => setIsCreatingRole(true)}
+              className="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm"
             >
               + Add Role
             </button>
@@ -300,29 +472,32 @@ export const RolesPage: React.FC = () => {
           searchableFields={['name', 'key'] as any}
           onSearchChange={() => { }}
           actions={(row) => (
-            <div className="inline-flex items-center gap-1">
+            <div className="flex items-center gap-2">
               {hasPermission('role.update') && (
                 <button
                   onClick={() => openEditModal(row)}
-                  className="px-2 py-1 text-xs rounded border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
+                  className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+                  title="Edit Role"
                 >
-                  Edit
+                  <Pencil size={16} />
                 </button>
               )}
-              {hasPermission('role.update') && (
+              {hasPermission('role.update') && canManagePermissions(user?.role.key || '', row.key) && (
                 <button
                   onClick={() => openPermissionsModal(row)}
-                  className="px-2 py-1 text-xs rounded border border-blue-200 text-blue-700 hover:bg-blue-50 transition-colors"
+                  className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors"
+                  title="Manage Permissions"
                 >
-                  Manage Permissions
+                  <Shield size={16} />
                 </button>
               )}
               {hasPermission('role.delete') && (
                 <button
                   onClick={() => openDeleteDialog(row)}
-                  className="px-2 py-1 text-xs rounded border border-red-200 text-red-700 hover:bg-red-50 transition-colors"
+                  className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition-colors"
+                  title="Delete Role"
                 >
-                  Delete
+                  <Trash2 size={16} />
                 </button>
               )}
             </div>
@@ -339,94 +514,60 @@ export const RolesPage: React.FC = () => {
           setEditing(null);
         }}
       >
-        <div className="max-h-80 overflow-y-auto space-y-4">
-          {Object.entries(permissionsGrouped).map(([module, perms]) => (
-            <div key={module}>
-              <h3 className="text-xs font-semibold text-slate-500 uppercase mb-1">{module}</h3>
-              <div className="grid grid-cols-2 gap-2">
-                {perms.map((p) => (
-                  <label
-                    key={p.id}
-                    className="flex items-center gap-2 text-xs text-slate-600"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedPermIds.includes(p.id)}
-                      onChange={() => togglePerm(p.id)}
-                      className="rounded border-slate-300 text-primary-500 focus:ring-primary-500"
-                    />
-                    {p.key}
-                  </label>
-                ))}
+        <div className="max-h-96 overflow-y-auto space-y-5 px-1 pr-3">
+          {Object.entries(permissionsGrouped).map(([module, perms]) => {
+            const isAllSelected = perms.every(p => selectedPermIds.includes(p.id));
+            const toggleModule = () => {
+              const ids = perms.map(p => p.id);
+              if (isAllSelected) {
+                setSelectedPermIds(prev => prev.filter(id => !ids.includes(id)));
+              } else {
+                setSelectedPermIds(prev => Array.from(new Set([...prev, ...ids])));
+              }
+            };
+            return (
+              <div key={module} className="border border-slate-200 rounded-lg overflow-hidden">
+                <div className="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between">
+                  <h3 className="text-xs font-semibold text-slate-700 uppercase">{module} Module</h3>
+                  <button onClick={toggleModule} className="text-xs font-medium text-blue-600 hover:underline">
+                    {isAllSelected ? "Deselect All" : "Select All"}
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-0">
+                  {perms.map((p) => (
+                    <label
+                      key={p.id}
+                      className="flex items-center gap-3 text-sm text-slate-700 p-3 hover:bg-slate-50 cursor-pointer border-b border-r border-slate-100 last:border-b-0"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedPermIds.includes(p.id)}
+                        onChange={() => togglePerm(p.id)}
+                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                      />
+                      {p.key}
+                    </label>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
-        <div className="flex justify-end gap-2 mt-4">
+        <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-100">
           <button
             onClick={() => {
               setPermModal(false);
               setEditing(null);
             }}
-            className="px-3 py-1.5 rounded-lg text-sm border border-slate-200 text-slate-700 hover:bg-slate-50"
+            className="px-4 py-2 rounded-lg text-sm font-medium border border-slate-200 text-slate-700 hover:bg-slate-50"
           >
             Cancel
           </button>
           <button
             onClick={handleSavePermissions}
-            className="px-3 py-1.5 rounded-lg text-sm bg-primary-600 text-white hover:bg-primary-500"
+            className="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700"
           >
-            Save
-          </button>
-        </div>
-      </Modal>
-
-      {/* ── Add Role Modal ── */}
-      <Modal
-        open={addModal}
-        title="Add New Role"
-        onClose={() => {
-          setAddModal(false);
-          setNewRoleName('');
-          setNewRoleKey('');
-        }}
-      >
-        <div className="space-y-3">
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Role Name</label>
-            <input
-              value={newRoleName}
-              onChange={(e) => setNewRoleName(e.target.value)}
-              placeholder="e.g. Manager"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Role Key</label>
-            <input
-              value={newRoleKey}
-              onChange={(e) => setNewRoleKey(e.target.value)}
-              placeholder="e.g. MANAGER"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400"
-            />
-          </div>
-        </div>
-        <div className="flex justify-end gap-2 mt-4">
-          <button
-            onClick={() => {
-              setAddModal(false);
-              setNewRoleName('');
-              setNewRoleKey('');
-            }}
-            className="px-3 py-1.5 rounded-lg text-sm border border-slate-200 text-slate-700 hover:bg-slate-50"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleAddRole}
-            className="px-3 py-1.5 rounded-lg text-sm bg-primary-600 text-white hover:bg-primary-500"
-          >
-            Create Role
+            Save Permissions
           </button>
         </div>
       </Modal>
@@ -440,37 +581,37 @@ export const RolesPage: React.FC = () => {
           setEditing(null);
         }}
       >
-        <div className="space-y-3">
+        <div className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Role Name</label>
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">Role Name</label>
             <input
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400"
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all bg-slate-50"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Role Key</label>
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">Role Key</label>
             <input
               value={editKey}
               onChange={(e) => setEditKey(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400"
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all bg-slate-50"
             />
           </div>
         </div>
-        <div className="flex justify-end gap-2 mt-4">
+        <div className="flex justify-end gap-3 mt-6 pt-5 border-t border-slate-100">
           <button
             onClick={() => {
               setEditModal(false);
               setEditing(null);
             }}
-            className="px-3 py-1.5 rounded-lg text-sm border border-slate-200 text-slate-700 hover:bg-slate-50"
+            className="px-4 py-2.5 rounded-lg text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50"
           >
             Cancel
           </button>
           <button
             onClick={handleEditRole}
-            className="px-3 py-1.5 rounded-lg text-sm bg-primary-600 text-white hover:bg-primary-500"
+            className="px-4 py-2.5 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700"
           >
             Save Changes
           </button>
@@ -492,3 +633,4 @@ export const RolesPage: React.FC = () => {
     </Layout>
   );
 };
+

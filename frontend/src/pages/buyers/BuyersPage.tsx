@@ -9,7 +9,7 @@ import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { api } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/ui/ToastContext';
-import { Users, UserCheck, FileText, MapPin } from 'lucide-react';
+import { Users, UserCheck, FileText, MapPin, Pencil, Archive, RotateCcw, Trash2 } from 'lucide-react';
 import { Country, State, City } from 'country-state-city';
 
 /* ───── Types ───── */
@@ -426,26 +426,26 @@ export const BuyersPage: React.FC = () => {
           <KpiCard
             label="Total Buyers"
             value={stats?.totalBuyers ?? '–'}
-            gradient="linear-gradient(135deg,#6366f1,#4f46e5)"
-            icon={<Users size={20} />}
+            color="#6366f1"
+            icon={<Users size={24} />}
           />
           <KpiCard
             label="Active Buyers"
             value={stats?.activeBuyers ?? '–'}
-            gradient="linear-gradient(135deg,#22c55e,#16a34a)"
-            icon={<UserCheck size={20} />}
+            color="#22c55e"
+            icon={<UserCheck size={24} />}
           />
           <KpiCard
             label="GST Registered"
             value={stats?.gstRegistered ?? '–'}
-            gradient="linear-gradient(135deg,#f59e0b,#d97706)"
-            icon={<FileText size={20} />}
+            color="#f59e0b"
+            icon={<FileText size={24} />}
           />
           <KpiCard
             label="Total Locations"
             value={stats?.totalLocations ?? '–'}
-            gradient="linear-gradient(135deg,#3b82f6,#2563eb)"
-            icon={<MapPin size={20} />}
+            color="#3b82f6"
+            icon={<MapPin size={24} />}
           />
         </div>
 
@@ -469,7 +469,18 @@ export const BuyersPage: React.FC = () => {
         {loading && <p className="text-xs text-slate-400">Loading...</p>}
         <DataTable<BuyerRow>
           columns={[
-            { key: 'name', header: 'Name' },
+            { 
+              key: 'name', 
+              header: 'Name',
+              render: (row) => (
+                <button
+                  onClick={() => window.location.assign(`/buyers/${row.id}`)}
+                  className="font-medium text-primary-600 hover:text-primary-700 hover:underline text-left"
+                >
+                  {row.name}
+                </button>
+              )
+            },
             { key: 'email', header: 'Email' },
             { key: 'contact', header: 'Contact' },
             {
@@ -511,40 +522,44 @@ export const BuyersPage: React.FC = () => {
             setPage(1);
           }}
           actions={(row) => (
-            <>
+            <div className="flex items-center gap-2">
               {hasPermission('buyer.update') && (
                 <button
                   onClick={() => openEdit(row)}
-                  className="px-2 py-1 text-xs rounded border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
+                  className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+                  title="Edit Buyer"
                 >
-                  Edit
+                  <Pencil size={16} />
                 </button>
               )}
               {row.status === 'ACTIVE' && hasPermission('buyer.archive') && (
                 <button
                   onClick={() => handleArchive(row)}
-                  className="px-2 py-1 text-xs rounded border border-amber-200 text-amber-700 hover:bg-amber-50 transition-colors"
+                  className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 transition-colors"
+                  title="Archive Buyer"
                 >
-                  Archive
+                  <Archive size={16} />
                 </button>
               )}
               {row.status === 'ARCHIVED' && hasPermission('buyer.restore') && (
                 <button
                   onClick={() => handleRestore(row)}
-                  className="px-2 py-1 text-xs rounded border border-emerald-200 text-emerald-700 hover:bg-emerald-50 transition-colors"
+                  className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors"
+                  title="Restore Buyer"
                 >
-                  Restore
+                  <RotateCcw size={16} />
                 </button>
               )}
               {hasPermission('buyer.delete') && (
                 <button
                   onClick={() => handleDelete(row)}
-                  className="px-2 py-1 text-xs rounded border border-red-200 text-red-600 hover:bg-red-50 transition-colors"
+                  className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition-colors"
+                  title="Delete Buyer"
                 >
-                  Delete
+                  <Trash2 size={16} />
                 </button>
               )}
-            </>
+            </div>
           )}
         />
       </div>

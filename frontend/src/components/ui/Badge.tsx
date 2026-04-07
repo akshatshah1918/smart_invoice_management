@@ -1,6 +1,6 @@
 import React from 'react';
 
-type BadgeVariant = 'purple' | 'blue' | 'green' | 'gray' | 'red';
+type BadgeVariant = 'purple' | 'blue' | 'green' | 'gray' | 'red' | 'amber';
 
 type Props = {
     label: string;
@@ -13,6 +13,7 @@ const variantStyles: Record<BadgeVariant, string> = {
     green: 'bg-emerald-100 text-emerald-700 ring-emerald-300',
     gray: 'bg-slate-100 text-slate-600 ring-slate-300',
     red: 'bg-red-100 text-red-700 ring-red-300',
+    amber: 'bg-amber-100 text-amber-700 ring-amber-300',
 };
 
 export const Badge: React.FC<Props> = ({ label, variant }) => {

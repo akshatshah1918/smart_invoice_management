@@ -17,6 +17,8 @@ import { PaymentsPage } from './pages/placeholder/PaymentsPage';
 import { OrdersPage } from './pages/placeholder/OrdersPage';
 import { DaybookPage } from './pages/daybook/DaybookPage';
 
+import { BuyerDetailsPage } from './pages/buyers/BuyerDetailsPage';
+
 const App: React.FC = () => {
   return (
     <AuthProvider>
@@ -30,6 +32,7 @@ const App: React.FC = () => {
             <Route path="/users" element={<UsersPage />} />
             <Route path="/buyers" element={<BuyersPage />} />
             <Route path="/buyers/create" element={<BuyersPage />} />
+            <Route path="/buyers/:id" element={<BuyerDetailsPage />} />
             <Route path="/suppliers" element={<SuppliersPage />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/products/create" element={<ProductsPage />} />

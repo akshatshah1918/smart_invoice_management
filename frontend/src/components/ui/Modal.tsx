@@ -62,8 +62,8 @@ export const Modal: React.FC<ModalProps> = ({
               <button
                 onClick={onClose}
                 className={`text-sm mt-0.5 ${headerClassName
-                    ? 'text-white/70 hover:text-white'
-                    : 'text-slate-400 hover:text-slate-600'
+                  ? 'text-white/70 hover:text-white'
+                  : 'text-slate-400 hover:text-slate-600'
                   }`}
               >
                 ✕

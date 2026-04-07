@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Layout } from '../../components/layout/Layout';
+import { DataTable } from '../../components/ui/DataTable';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
@@ -228,7 +229,16 @@ const EmailModal: React.FC<{
     if (!invoice) return;
     setLoading(true);
     try {
-      await api.post(`/invoices/${invoice.id}/email`, { to, subject, body });
+      await api.post(`/email/send-invoice`, {
+        to,
+        subject,
+        message: body,
+        buyerName: invoice.buyer?.name ?? 'Customer',
+        invoiceNumber: invoice.invoiceNumber ?? 'DRAFT',
+        invoiceTotal: invoice.totalAmount,
+        dueDate: invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString('en-IN') : 'Upon receipt',
+        invoiceId: invoice.id
+      });
       showToast('Email sent successfully');
       onClose();
     } catch {
@@ -396,26 +406,26 @@ export const InvoicesPage: React.FC = () => {
           <KpiCard
             label="Total Invoices"
             value={kpis?.totalInvoices ?? '—'}
-            gradient="linear-gradient(135deg,#6366f1,#4f46e5)"
-            icon={<FileText size={20} />}
+            color="#6366f1"
+            icon={<FileText size={24} />}
           />
           <KpiCard
             label="Total Sales"
             value={kpis ? fmt(kpis.totalSales) : '—'}
-            gradient="linear-gradient(135deg,#8b5cf6,#7c3aed)"
-            icon={<TrendingUp size={20} />}
+            color="#8b5cf6"
+            icon={<TrendingUp size={24} />}
           />
           <KpiCard
             label="Received"
             value={kpis ? fmt(kpis.receivedAmount) : '—'}
-            gradient="linear-gradient(135deg,#10b981,#059669)"
-            icon={<DollarSign size={20} />}
+            color="#10b981"
+            icon={<DollarSign size={24} />}
           />
           <KpiCard
             label="Pending Balance"
             value={kpis ? fmt(kpis.pendingBalance) : '—'}
-            gradient="linear-gradient(135deg,#f59e0b,#d97706)"
-            icon={<AlertCircle size={20} />}
+            color="#f59e0b"
+            icon={<AlertCircle size={24} />}
           />
         </div>
 
@@ -423,7 +433,7 @@ export const InvoicesPage: React.FC = () => {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-xl font-bold text-slate-900">Invoices</h1>
-            <p className="text-xs text-slate-400 mt-0.5">Manage and track all your invoices</p>
+            <p className="text-sm text-slate-400 mt-0.5">Manage and track all your invoices</p>
           </div>
           <button
             onClick={() => navigate('/invoices/new')}
@@ -434,16 +444,15 @@ export const InvoicesPage: React.FC = () => {
           </button>
         </div>
 
-        {/* ── Main Card ── */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-100">
-
+        {/* ── Filter Card ── */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
           {/* Status Tabs */}
           <div className="flex items-center gap-1 px-4 pt-4 border-b border-slate-100 overflow-x-auto">
             {STATUS_TABS.map(tab => (
               <button
                 key={tab.value}
                 onClick={() => { setActiveTab(tab.value); setPage(1); }}
-                className={`px-4 py-2 text-xs font-semibold rounded-t-lg whitespace-nowrap transition-colors ${
+                className={`px-4 py-2 text-sm font-semibold rounded-t-lg whitespace-nowrap transition-colors ${
                   activeTab === tab.value
                     ? 'bg-indigo-50 text-indigo-600 border-b-2 border-indigo-600'
                     : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'
@@ -455,15 +464,10 @@ export const InvoicesPage: React.FC = () => {
           </div>
 
           {/* Filter Row */}
-          <div className="flex flex-wrap gap-3 px-4 py-3 border-b border-slate-100">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                value={search}
-                onChange={e => handleSearchChange(e.target.value)}
-                placeholder="Search invoice # or customer…"
-                className="w-full pl-8 pr-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-400"
-              />
+          <div className="flex flex-wrap gap-3 px-4 py-3 border-b border-slate-100 bg-slate-50/30">
+            <div className="flex-1 min-w-[200px]">
+               {/* Search is now handled by DataTable's internal search bar if we move it there, 
+                   but for now we keep the custom filters row for specific params like date/paymentType */}
             </div>
             <select
               value={paymentType}
@@ -478,7 +482,7 @@ export const InvoicesPage: React.FC = () => {
               onChange={e => { setDateFrom(e.target.value); setPage(1); }}
               className="px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-100 text-slate-600"
             />
-            <span className="flex items-center text-slate-400 text-xs">to</span>
+            <span className="flex items-center text-slate-400 text-xs text-sm">to</span>
             <input
               type="date"
               value={dateTo}
@@ -488,144 +492,110 @@ export const InvoicesPage: React.FC = () => {
             {(paymentType || dateFrom || dateTo || search) && (
               <button
                 onClick={() => { setPaymentType(''); setDateFrom(''); setDateTo(''); setSearch(''); setDebouncedSearch(''); setPage(1); }}
-                className="px-3 py-2 rounded-lg text-xs text-slate-500 border border-slate-200 hover:bg-slate-50 transition-colors"
+                className="px-3 py-2 rounded-lg text-sm text-slate-500 border border-slate-200 hover:bg-slate-50 transition-colors"
               >
-                Clear
+                Clear Filters
               </button>
             )}
           </div>
 
-          {/* Table */}
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-slate-50/80">
-                <tr>
-                  {['Date', 'Invoice #', 'Customer', 'Items', 'Payment Type', 'Amount', 'Balance', 'Status', 'Actions'].map(h => (
-                    <th key={h} className={`px-4 py-2.5 text-xs font-semibold text-blue-600 uppercase tracking-wide ${h === 'Actions' ? 'text-right' : 'text-left'}`}>
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {loading
-                  ? Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)
-                  : rows.map(row => (
-                    <tr key={row.id} className="border-t border-slate-100 hover:bg-slate-50/60 transition-colors">
-                      <td className="px-4 py-3 text-slate-500 text-xs whitespace-nowrap">{fmtDate(row.invoiceDate)}</td>
-                      <td className="px-4 py-3">
-                        <span className="font-mono text-xs font-semibold text-slate-700">
-                          {row.invoiceNumber ?? <span className="text-slate-400 italic">DRAFT</span>}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-medium text-slate-800 text-xs">{row.buyer?.name ?? <span className="text-slate-400">Walk-in</span>}</div>
-                        {row.buyer?.email && <div className="text-slate-400 text-xs">{row.buyer.email}</div>}
-                      </td>
-                      <td className="px-4 py-3 text-slate-500 text-xs">{row._count.items}</td>
-                      <td className="px-4 py-3 text-xs text-slate-500">{row.paymentType.replace('_', ' ')}</td>
-                      <td className="px-4 py-3 font-semibold text-slate-800 text-xs whitespace-nowrap">{fmt(row.totalAmount)}</td>
-                      <td className={`px-4 py-3 text-xs font-semibold whitespace-nowrap ${row.balanceAmount > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
-                        {fmt(row.balanceAmount)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge label={row.status} variant={statusVariant[row.status]} />
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            onClick={() => navigate(`/invoices/${row.id}/edit`)}
-                            title="Edit"
-                            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
-                          >
-                            <Edit2 size={13} />
-                          </button>
-                          <button
-                            onClick={() => handleViewPdf(row)}
-                            title="View PDF"
-                            className="p-1.5 rounded-lg text-slate-500 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-                          >
-                            <Eye size={13} />
-                          </button>
-                          <button
-                            onClick={() => setEmailModal(row)}
-                            title="Send Email"
-                            className="p-1.5 rounded-lg text-slate-500 hover:bg-sky-50 hover:text-sky-600 transition-colors"
-                          >
-                            <Mail size={13} />
-                          </button>
-                          {row.status !== 'PAID' && row.balanceAmount > 0 && (
-                            <button
-                              onClick={() => setPaymentModal(row)}
-                              title="Add Payment"
-                              className="p-1.5 rounded-lg text-slate-500 hover:bg-violet-50 hover:text-violet-600 transition-colors"
-                            >
-                              <CreditCard size={13} />
-                            </button>
-                          )}
-                          {row.status !== 'PAID' && row.balanceAmount > 0 && (
-                            <button
-                              onClick={() => handleMarkPaid(row)}
-                              title="Mark as Fully Paid"
-                              className="p-1.5 rounded-lg text-slate-500 hover:bg-emerald-50 hover:text-emerald-600 transition-colors"
-                            >
-                              <CheckCircle size={13} />
-                            </button>
-                          )}
-                          <button
-                            onClick={() => handleDelete(row)}
-                            title="Delete"
-                            className="p-1.5 rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                {!loading && rows.length === 0 && (
-                  <tr>
-                    <td colSpan={9} className="px-4 py-12 text-center">
-                      <div className="flex flex-col items-center gap-3">
-                        <FileText size={32} className="text-slate-300" />
-                        <p className="text-slate-400 text-sm">No invoices found</p>
-                        <button
-                          onClick={() => navigate('/invoices/new')}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-500 transition-colors"
-                        >
-                          <Plus size={12} /> Create First Invoice
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pagination */}
-          {total > 0 && (
-            <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 text-xs text-slate-500">
-              <span>Showing {Math.min((page - 1) * pageSize + 1, total)}–{Math.min(page * pageSize, total)} of {total}</span>
-              <div className="inline-flex items-center gap-1">
+          <DataTable<InvoiceRow>
+            columns={[
+              {
+                key: 'invoiceDate',
+                header: 'Date',
+                render: (row) => <span className="text-slate-500 whitespace-nowrap">{fmtDate(row.invoiceDate)}</span>
+              },
+              {
+                key: 'invoiceNumber',
+                header: 'Invoice #',
+                render: (row) => (
+                  <span className="font-mono font-semibold text-slate-700">
+                    {row.invoiceNumber ?? <span className="text-slate-400 italic">DRAFT</span>}
+                  </span>
+                )
+              },
+              {
+                key: 'buyer',
+                header: 'Customer',
+                render: (row) => (
+                  <div className="flex flex-col">
+                    <span className="font-medium text-slate-800">{row.buyer?.name ?? <span className="text-slate-400">Walk-in</span>}</span>
+                    {row.buyer?.email && <span className="text-slate-400 text-xs">{row.buyer.email}</span>}
+                  </div>
+                )
+              },
+              { key: '_count.items', header: 'Items', render: (row) => row._count.items },
+              { key: 'paymentType', header: 'Payment Type', render: (row) => row.paymentType.replace('_', ' ') },
+              {
+                key: 'totalAmount',
+                header: 'Amount',
+                render: (row) => <span className="font-semibold text-slate-800">{fmt(row.totalAmount)}</span>
+              },
+              {
+                key: 'balanceAmount',
+                header: 'Balance',
+                render: (row) => (
+                  <span className={`font-semibold ${row.balanceAmount > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
+                    {fmt(row.balanceAmount)}
+                  </span>
+                )
+              },
+              {
+                key: 'status',
+                header: 'Status',
+                render: (row) => <Badge label={row.status} variant={statusVariant[row.status]} />
+              }
+            ]}
+            data={rows}
+            total={total}
+            page={page}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(s) => { setPage(1); /* pageSize is usually 10 in this app's state but DataTable supports more */ }}
+            onSearchChange={handleSearchChange}
+            actions={(row) => (
+              <div className="flex items-center justify-end gap-1">
                 <button
-                  disabled={page <= 1}
-                  onClick={() => setPage(p => p - 1)}
-                  className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors"
+                  onClick={() => navigate(`/invoices/${row.id}/edit`)}
+                  title="Edit Invoice"
+                  className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
                 >
-                  <ChevronLeft size={14} />
+                  <Edit2 size={16} />
                 </button>
-                <span className="px-3">{page} / {totalPages}</span>
                 <button
-                  disabled={page >= totalPages}
-                  onClick={() => setPage(p => p + 1)}
-                  className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors"
+                  onClick={() => handleViewPdf(row)}
+                  title="View PDF"
+                  className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors"
                 >
-                  <ChevronRight size={14} />
+                  <Eye size={16} />
+                </button>
+                <button
+                  onClick={() => setEmailModal(row)}
+                  title="Send Email"
+                  className="p-1.5 rounded-lg text-sky-600 hover:bg-sky-50 transition-colors"
+                >
+                  <Mail size={16} />
+                </button>
+                {row.status !== 'PAID' && row.balanceAmount > 0 && (
+                  <button
+                    onClick={() => setPaymentModal(row)}
+                    title="Add Payment"
+                    className="p-1.5 rounded-lg text-violet-600 hover:bg-violet-50 transition-colors"
+                  >
+                    <CreditCard size={16} />
+                  </button>
+                )}
+                <button
+                  onClick={() => handleDelete(row)}
+                  title="Delete Invoice"
+                  className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition-colors"
+                >
+                  <Trash2 size={16} />
                 </button>
               </div>
-            </div>
-          )}
+            )}
+          />
         </div>
       </div>
 
@@ -641,7 +611,6 @@ export const InvoicesPage: React.FC = () => {
         invoice={emailModal}
         onClose={() => setEmailModal(null)}
       />
-      {/* Confirmation Modal */}
       <ConfirmDialog
         open={!!confirmConfig}
         title={confirmConfig?.title || ''}

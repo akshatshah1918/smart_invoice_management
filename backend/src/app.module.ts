@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { RolesModule } from './roles/roles.module';
@@ -11,9 +12,11 @@ import { AnalyticsModule } from './analytics/analytics.module';
 import { InvoicesModule } from './invoices/invoices.module';
 import { PaymentsModule } from './payments/payments.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { EmailModule } from './email/email.module';
 
 @Module({
   imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
     AuthModule,
     UsersModule,
@@ -26,6 +29,7 @@ import { PrismaModule } from './prisma/prisma.module';
     AnalyticsModule,
     InvoicesModule,
     PaymentsModule,
+    EmailModule,
   ],
 })
 export class AppModule { }

@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { Status } from '@prisma/client';
+import { Status, InvoiceStatus } from '@prisma/client';
 import { CreateBuyerDto } from './dto/create-buyer.dto';
 import { UpdateBuyerDto } from './dto/update-buyer.dto';
 
@@ -77,6 +77,113 @@ export class BuyersService {
       page,
       totalPages: Math.ceil(total / limit),
     };
+  }
+
+  async findOne(id: number) {
+    await this.ensureExists(id);
+    return this.prisma.buyer.findUnique({ where: { id } });
+  }
+
+  async getLedger(id: number) {
+    await this.ensureExists(id);
+
+    const invoices = await this.prisma.invoice.findMany({
+      where: { buyerId: id, status: { not: InvoiceStatus.DRAFT } }, // Exclude drafts from ledger typically? The requirement didn't specify, we'll fetch all.
+      select: {
+        id: true,
+        invoiceNumber: true,
+        referenceNumber: true,
+        totalAmount: true,
+        invoiceDate: true,
+      },
+    });
+
+    const payments = await this.prisma.payment.findMany({
+      where: {
+        invoice: {
+          buyerId: id,
+        },
+      },
+      select: {
+        id: true,
+        reference: true,
+        amount: true,
+        paidAt: true,
+      },
+    });
+
+    const transactions = [
+      ...invoices.map((inv) => ({
+        id: `INV-${inv.id}`,
+        date: inv.invoiceDate,
+        type: 'INVOICE',
+        ref: inv.invoiceNumber || inv.referenceNumber || `INV-${inv.id}`,
+        debit: Number(inv.totalAmount) || 0,
+        credit: 0,
+      })),
+      ...payments.map((pay) => ({
+        id: `PAY-${pay.id}`,
+        date: pay.paidAt,
+        type: 'PAYMENT',
+        ref: pay.reference || `PAY-${pay.id}`,
+        debit: 0,
+        credit: Number(pay.amount) || 0,
+      })),
+    ];
+
+    transactions.sort((a, b) => a.date.getTime() - b.date.getTime());
+
+    let balance = 0;
+    const ledger = transactions.map((t) => {
+      balance += t.debit - t.credit;
+      return { ...t, balance };
+    });
+
+    return ledger;
+  }
+
+  async getInvoices(id: number) {
+    await this.ensureExists(id);
+    const invoices = await this.prisma.invoice.findMany({
+      where: { buyerId: id },
+      orderBy: { invoiceDate: 'desc' },
+    });
+
+    return invoices.map(inv => ({
+      id: inv.id,
+      invoiceNumber: inv.invoiceNumber || inv.referenceNumber || `INV-${inv.id}`,
+      date: inv.invoiceDate,
+      total: Number(inv.totalAmount) || 0,
+      paidAmount: Number(inv.paidAmount) || 0,
+      balance: Number(inv.balanceAmount) || 0,
+      status: inv.status,
+    }));
+  }
+
+  async getPayments(id: number) {
+    await this.ensureExists(id);
+    const payments = await this.prisma.payment.findMany({
+      where: {
+        invoice: { buyerId: id },
+      },
+      orderBy: { paidAt: 'desc' },
+      include: {
+        invoice: {
+           select: { invoiceNumber: true, referenceNumber: true, balanceAmount: true }
+        }
+      }
+    });
+
+    return payments.map(pay => ({
+      id: pay.id,
+      paymentDate: pay.paidAt,
+      invoiceNo: pay.invoice.invoiceNumber || pay.invoice.referenceNumber || `INV-${pay.invoiceId}`,
+      paidAmount: Number(pay.amount) || 0,
+      remainingBalance: Number(pay.invoice.balanceAmount) || 0,
+      method: pay.method,
+      reference: pay.reference,
+      invoiceId: pay.invoiceId,
+    }));
   }
 
   create(dto: CreateBuyerDto) {
