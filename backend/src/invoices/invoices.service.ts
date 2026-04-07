@@ -139,89 +139,144 @@ export class InvoicesService {
     const { items = [], extraCharges = [], ...rest } = dto;
     const totals = this.computeTotals(items, extraCharges);
 
-    return this.prisma.invoice.create({
-      data: {
-        ...rest,
-        invoiceDate: rest.invoiceDate ? new Date(rest.invoiceDate) : new Date(),
-        dueDate: rest.dueDate ? new Date(rest.dueDate) : undefined,
-        deliveryDate: rest.deliveryDate ? new Date(rest.deliveryDate) : undefined,
-        ...totals,
-        balanceAmount: totals.totalAmount,
-        items: {
-          create: items.map((item) => ({
-            productId: item.productId,
-            name: item.name,
-            qty: item.qty,
-            unitPrice: item.unitPrice,
-            discount: item.discount ?? 0,
-            taxPercent: item.taxPercent ?? 0,
-            total: this.computeItemTotal(item),
-          })),
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Process Stock for each item
+      for (const item of items) {
+        if (item.productId) {
+          const product = await tx.product.findUnique({ where: { id: item.productId } });
+          if (!product) throw new BadRequestException(`Product with ID ${item.productId} not found`);
+          
+          const requestedQty = Math.floor(item.qty); // Enforce integer
+          if (product.stock < requestedQty) {
+            throw new BadRequestException(`Insufficient stock for "${product.name}". Available: ${product.stock}, Requested: ${requestedQty}`);
+          }
+
+          // Deduct stock
+          await tx.product.update({
+            where: { id: item.productId },
+            data: { stock: { decrement: requestedQty } }
+          });
+        }
+      }
+
+      // 2. Create Invoice
+      return tx.invoice.create({
+        data: {
+          ...rest,
+          invoiceDate: rest.invoiceDate ? new Date(rest.invoiceDate) : new Date(),
+          dueDate: rest.dueDate ? new Date(rest.dueDate) : undefined,
+          deliveryDate: rest.deliveryDate ? new Date(rest.deliveryDate) : undefined,
+          ...totals,
+          balanceAmount: totals.totalAmount,
+          items: {
+            create: items.map((item) => ({
+              productId: item.productId,
+              name: item.name,
+              qty: Math.floor(item.qty),
+              unitPrice: item.unitPrice,
+              discount: item.discount ?? 0,
+              taxPercent: item.taxPercent ?? 0,
+              total: this.computeItemTotal(item),
+            })),
+          },
+          extraCharges: {
+            create: extraCharges,
+          },
         },
-        extraCharges: {
-          create: extraCharges,
+        include: {
+          buyer: true,
+          items: true,
+          payments: true,
+          extraCharges: true,
         },
-      },
-      include: {
-        buyer: true,
-        items: true,
-        payments: true,
-        extraCharges: true,
-      },
+      });
     });
   }
 
   // ─── Update ────────────────────────────────────────────────────────────────
 
   async update(id: number, dto: UpdateInvoiceDto) {
-    await this.ensureExists(id);
+    const original = await this.prisma.invoice.findUnique({
+      where: { id },
+      include: { items: true },
+    });
+    if (!original) throw new NotFoundException('Invoice not found');
+
     const { items, extraCharges, ...rest } = dto;
     const totals = this.computeTotals(items ?? [], extraCharges ?? []);
 
-    const current = await this.prisma.invoice.findUnique({
-      where: { id },
-      select: { paidAmount: true },
-    });
-
-    const paidAmount = current?.paidAmount ?? 0;
+    const paidAmount = original.paidAmount ?? 0;
     const balanceAmount = totals.totalAmount - paidAmount;
     const status = this.deriveStatus(paidAmount, totals.totalAmount);
 
-    return this.prisma.invoice.update({
-      where: { id },
-      data: {
-        ...rest,
-        invoiceDate: rest.invoiceDate ? new Date(rest.invoiceDate) : undefined,
-        dueDate: rest.dueDate ? new Date(rest.dueDate) : undefined,
-        deliveryDate: rest.deliveryDate ? new Date(rest.deliveryDate) : undefined,
-        ...totals,
-        paidAmount,
-        balanceAmount,
-        status,
-        items: items
-          ? {
-              deleteMany: {},
-              create: items.map((item) => ({
-                productId: item.productId,
-                name: item.name,
-                qty: item.qty,
-                unitPrice: item.unitPrice,
-                discount: item.discount ?? 0,
-                taxPercent: item.taxPercent ?? 0,
-                total: this.computeItemTotal(item),
-              })),
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Revert stock for original items
+      if (items) {
+        for (const it of original.items) {
+          if (it.productId) {
+            await tx.product.update({
+              where: { id: it.productId },
+              data: { stock: { increment: Math.floor(it.qty) } }
+            });
+          }
+        }
+
+        // 2. Deduct stock for new items
+        for (const it of items) {
+          if (it.productId) {
+            const product = await tx.product.findUnique({ where: { id: it.productId } });
+            if (!product) throw new BadRequestException(`Product ${it.productId} error`);
+            
+            const requestedQty = Math.floor(it.qty);
+            if (product.stock < requestedQty) {
+              throw new BadRequestException(`Insufficient stock for "${product.name}". Available: ${product.stock}, Requested: ${requestedQty}`);
             }
-          : undefined,
-        extraCharges: extraCharges
-          ? { deleteMany: {}, create: extraCharges }
-          : undefined,
-      },
-      include: {
-        buyer: true,
-        items: true,
-        payments: true,
-        extraCharges: true,
-      },
+
+            await tx.product.update({
+              where: { id: it.productId },
+              data: { stock: { decrement: requestedQty } }
+            });
+          }
+        }
+      }
+
+      // 3. Update Invoice
+      return tx.invoice.update({
+        where: { id },
+        data: {
+          ...rest,
+          invoiceDate: rest.invoiceDate ? new Date(rest.invoiceDate) : undefined,
+          dueDate: rest.dueDate ? new Date(rest.dueDate) : undefined,
+          deliveryDate: rest.deliveryDate ? new Date(rest.deliveryDate) : undefined,
+          ...totals,
+          paidAmount,
+          balanceAmount,
+          status,
+          items: items
+            ? {
+                deleteMany: {},
+                create: items.map((item) => ({
+                  productId: item.productId,
+                  name: item.name,
+                  qty: Math.floor(item.qty),
+                  unitPrice: item.unitPrice,
+                  discount: item.discount ?? 0,
+                  taxPercent: item.taxPercent ?? 0,
+                  total: this.computeItemTotal(item),
+                })),
+              }
+            : undefined,
+          extraCharges: extraCharges
+            ? { deleteMany: {}, create: extraCharges }
+            : undefined,
+        },
+        include: {
+          buyer: true,
+          items: true,
+          payments: true,
+          extraCharges: true,
+        },
+      });
     });
   }
 

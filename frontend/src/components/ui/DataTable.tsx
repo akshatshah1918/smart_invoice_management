@@ -1,4 +1,10 @@
 import React, { useMemo, useState } from 'react';
+import {
+  ChevronsLeft,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsRight
+} from 'lucide-react';
 
 export type Column<T> = {
   key: string;
@@ -16,12 +22,12 @@ type Props<T> = {
   onPageSizeChange?: (size: number) => void;
   searchableFields?: (keyof T)[];
   onSearchChange?: (value: string) => void;
-  showArchived: boolean;
-  onShowArchivedChange: (value: boolean) => void;
+  showArchived?: boolean;
+  onShowArchivedChange?: (value: boolean) => void;
   actions?: (row: T) => React.ReactNode;
 };
 
-export function DataTable<T extends { id: number }>({
+export function DataTable<T extends { id: number | string }>({
   columns,
   data,
   total,
@@ -31,7 +37,7 @@ export function DataTable<T extends { id: number }>({
   onPageSizeChange,
   searchableFields,
   onSearchChange,
-  showArchived,
+  showArchived = false,
   onShowArchivedChange,
   actions
 }: Props<T>) {
@@ -63,15 +69,17 @@ export function DataTable<T extends { id: number }>({
           placeholder="Search..."
           className="w-full sm:w-64 px-3 py-1.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400"
         />
-        <label className="inline-flex items-center gap-2 text-xs text-slate-500">
-          <input
-            type="checkbox"
-            checked={showArchived}
-            onChange={(e) => onShowArchivedChange(e.target.checked)}
-            className="rounded border-slate-300 text-primary-500 focus:ring-primary-500"
-          />
-          Show archived
-        </label>
+        {onShowArchivedChange && (
+          <label className="inline-flex items-center gap-2 text-sm text-slate-500">
+            <input
+              type="checkbox"
+              checked={showArchived}
+              onChange={(e) => onShowArchivedChange(e.target.checked)}
+              className="rounded border-slate-300 text-primary-500 focus:ring-primary-500"
+            />
+            Show archived
+          </label>
+        )}
       </div>
       <div className="overflow-x-auto">
         <table className="min-w-full text-sm">
@@ -80,13 +88,13 @@ export function DataTable<T extends { id: number }>({
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className="px-4 py-2 text-left text-xs font-semibold text-blue-600 uppercase tracking-wide"
+                  className="px-4 py-2 text-left text-sm font-semibold text-blue-600 uppercase tracking-wide"
                 >
                   {col.header}
                 </th>
               ))}
               {actions && (
-                <th className="px-4 py-2 text-right text-xs font-semibold text-blue-600 uppercase tracking-wide">
+                <th className="px-4 py-2 text-right text-sm font-semibold text-blue-600 uppercase tracking-wide">
                   Actions
                 </th>
               )}
@@ -123,7 +131,7 @@ export function DataTable<T extends { id: number }>({
         </table>
       </div>
       {(total != null && total > 0) && (
-        <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 text-xs text-slate-500">
+        <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 text-sm text-slate-500">
           <div className="flex items-center gap-3">
             <span>
               Page {page} of {pageCount}
@@ -143,20 +151,38 @@ export function DataTable<T extends { id: number }>({
               </label>
             )}
           </div>
-          <div className="inline-flex rounded-md border border-slate-200 overflow-hidden">
+          <div className="inline-flex items-center rounded-md border border-slate-200 overflow-hidden text-slate-600">
             <button
               disabled={page <= 1}
-              onClick={() => onPageChange && onPageChange(page - 1)}
-              className="px-3 py-1.5 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50"
+              onClick={() => onPageChange?.(1)}
+              className="p-1.5 px-2 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed border-r border-slate-200"
+              title="First Page"
             >
-              Prev
+              <ChevronsLeft size={16} />
+            </button>
+            <button
+              disabled={page <= 1}
+              onClick={() => onPageChange?.(page - 1)}
+              className="p-1.5 px-2 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed border-r border-slate-200"
+              title="Previous Page"
+            >
+              <ChevronLeft size={16} />
             </button>
             <button
               disabled={page >= pageCount}
-              onClick={() => onPageChange && onPageChange(page + 1)}
-              className="px-3 py-1.5 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50"
+              onClick={() => onPageChange?.(page + 1)}
+              className="p-1.5 px-2 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed border-r border-slate-200"
+              title="Next Page"
             >
-              Next
+              <ChevronRight size={16} />
+            </button>
+            <button
+              disabled={page >= pageCount}
+              onClick={() => onPageChange?.(pageCount)}
+              className="p-1.5 px-2 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed"
+              title="Last Page"
+            >
+              <ChevronsRight size={16} />
             </button>
           </div>
         </div>

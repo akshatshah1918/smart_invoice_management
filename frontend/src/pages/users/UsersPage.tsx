@@ -8,7 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/ToastContext';
-import { Users, UserCheck, ShieldCheck, Briefcase } from 'lucide-react';
+import { Users, UserCheck, ShieldCheck, Briefcase, Pencil, Trash2, Archive, RotateCcw } from 'lucide-react';
 
 type UserRow = {
   id: number;
@@ -276,26 +276,26 @@ export const UsersPage: React.FC = () => {
           <KpiCard
             label="Total Users"
             value={stats?.totalUsers ?? '–'}
-            gradient="linear-gradient(135deg,#3b82f6,#2563eb)"
-            icon={<Users size={20} />}
+            color="#3b82f6"
+            icon={<Users size={24} />}
           />
           <KpiCard
             label="Active Users"
             value={stats?.activeUsers ?? '–'}
-            gradient="linear-gradient(135deg,#22c55e,#16a34a)"
-            icon={<UserCheck size={20} />}
+            color="#22c55e"
+            icon={<UserCheck size={24} />}
           />
           <KpiCard
             label="Admins"
             value={stats?.admins ?? '–'}
-            gradient="linear-gradient(135deg,#a855f7,#7c3aed)"
-            icon={<ShieldCheck size={20} />}
+            color="#a855f7"
+            icon={<ShieldCheck size={24} />}
           />
           <KpiCard
             label="Employees"
             value={stats?.employees ?? '–'}
-            gradient="linear-gradient(135deg,#f97316,#ea580c)"
-            icon={<Briefcase size={20} />}
+            color="#f97316"
+            icon={<Briefcase size={24} />}
           />
         </div>
 
@@ -350,40 +350,44 @@ export const UsersPage: React.FC = () => {
           searchableFields={['email', 'name', 'status'] as any}
           onSearchChange={setSearch}
           actions={(row) => (
-            <>
+            <div className="flex items-center gap-2">
               {hasPermission('user.update') && (
                 <button
                   onClick={() => openEditModal(row)}
-                  className="px-2 py-1 text-xs rounded border border-slate-200 text-slate-700 hover:bg-slate-50"
+                  className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+                  title="Edit User"
                 >
-                  Edit
+                  <Pencil size={16} />
                 </button>
               )}
               {row.status === 'ACTIVE' && hasPermission('user.archive') && (
                 <button
                   onClick={() => handleArchive(row)}
-                  className="px-2 py-1 text-xs rounded border border-amber-200 text-amber-700 hover:bg-amber-50"
+                  className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 transition-colors"
+                  title="Archive User"
                 >
-                  Archive
+                  <Archive size={16} />
                 </button>
               )}
               {row.status === 'ARCHIVED' && hasPermission('user.restore') && (
                 <button
                   onClick={() => handleRestore(row)}
-                  className="px-2 py-1 text-xs rounded border border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                  className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors"
+                  title="Restore User"
                 >
-                  Restore
+                  <RotateCcw size={16} />
                 </button>
               )}
               {hasPermission('user.delete') && (
                 <button
                   onClick={() => handleDelete(row)}
-                  className="px-2 py-1 text-xs rounded border border-red-200 text-red-600 hover:bg-red-50"
+                  className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition-colors"
+                  title="Delete User"
                 >
-                  Delete
+                  <Trash2 size={16} />
                 </button>
               )}
-            </>
+            </div>
           )}
         />
 

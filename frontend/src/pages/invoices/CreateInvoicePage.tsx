@@ -789,8 +789,8 @@ export const CreateInvoicePage: React.FC = () => {
                         </td>
                         <td className="py-2 px-2">
                           <input
-                            type="number" value={item.qty} min="0.01" step="0.01"
-                            onChange={e => updateItem(item.key, { qty: parseFloat(e.target.value) || 0 })}
+                            type="number" value={item.qty} min="1" step="1"
+                            onChange={e => updateItem(item.key, { qty: Math.floor(Number(e.target.value)) || 0 })}
                             className="w-full px-2 py-1.5 text-right rounded border border-transparent hover:border-slate-200 focus:bg-white focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 outline-none text-xs bg-transparent"
                           />
                         </td>

@@ -18,7 +18,13 @@ export class DashboardController {
   @Permissions('dashboard.read')
   @Get('analytics')
   analytics(@Query('range') range?: string) {
-    return this.dashboard.analytics(range || 'month');
+    return this.dashboard.summary(range || 'month');
+  }
+
+  @Permissions('dashboard.read')
+  @Get('summary')
+  summary(@Query('range') range?: string) {
+    return this.dashboard.summary(range || 'month');
   }
 }
 
