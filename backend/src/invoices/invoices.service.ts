@@ -18,11 +18,12 @@ export class InvoicesService {
   // ─── KPI Aggregation ───────────────────────────────────────────────────────
 
   async getKpis() {
+    const whereNotDraft = { status: { not: InvoiceStatus.DRAFT } };
     const [totalInvoices, salesAgg, paidAgg, pendingAgg] = await Promise.all([
-      this.prisma.invoice.count(),
-      this.prisma.invoice.aggregate({ _sum: { totalAmount: true } }),
-      this.prisma.invoice.aggregate({ _sum: { paidAmount: true } }),
-      this.prisma.invoice.aggregate({ _sum: { balanceAmount: true } }),
+      this.prisma.invoice.count(), // Includes Drafts
+      this.prisma.invoice.aggregate({ where: whereNotDraft, _sum: { totalAmount: true } }),
+      this.prisma.invoice.aggregate({ where: whereNotDraft, _sum: { paidAmount: true } }),
+      this.prisma.invoice.aggregate({ where: whereNotDraft, _sum: { balanceAmount: true } }),
     ]);
 
     return {
@@ -36,10 +37,11 @@ export class InvoicesService {
   // ─── Orders Analytics ────────────────────────────────────────────────────────
 
   async getOrdersAnalytics() {
+    const whereNotDraft = { status: { not: InvoiceStatus.DRAFT } };
     const [totalOrders, amountAgg, processingAgg, completedAgg] = await Promise.all([
-      this.prisma.invoice.count(),
-      this.prisma.invoice.aggregate({ _sum: { totalAmount: true } }),
-      this.prisma.invoice.count({ where: { status: { in: ['DRAFT', 'UNPAID'] } } }),
+      this.prisma.invoice.count({ where: whereNotDraft }),
+      this.prisma.invoice.aggregate({ where: whereNotDraft, _sum: { totalAmount: true } }),
+      this.prisma.invoice.count({ where: { status: 'UNPAID' } }), // Processing is typically Unpaid after finalizing
       this.prisma.invoice.count({ where: { status: 'PAID' } }),
     ]);
 

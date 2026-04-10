@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { InvoiceStatus, Status } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 
 /** Parse a free-text location string like "Ahmedabad, Gujarat, India" or "City 8" */
 function parseLocation(loc: string | null): { city: string | null; state: string | null; country: string | null } {
@@ -237,5 +238,118 @@ export class DashboardService {
       lastUpdated: new Date().toISOString(),
     };
   }
-}
 
+  /**
+   * Daybook – daily activity tracker
+   * Returns summary KPIs and a unified timeline of invoices + payments for a given date.
+   */
+  async daybook(dateString?: string) {
+    // Determine day boundaries
+    const target = dateString ? new Date(dateString) : new Date();
+    const startOfDay = new Date(target);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(target);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    // Fetch invoices and payments created on the given day
+    const [invoices, payments] = await Promise.all([
+      this.prisma.invoice.findMany({
+        where: {
+          createdAt: { gte: startOfDay, lte: endOfDay },
+          status: { not: InvoiceStatus.DRAFT },
+        },
+        include: { buyer: true },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.payment.findMany({
+        where: {
+          paidAt: { gte: startOfDay, lte: endOfDay },
+        },
+        include: { invoice: { include: { buyer: true } } },
+        orderBy: { paidAt: 'desc' },
+      }),
+    ]);
+
+    // ── Summary KPIs ──
+    const totalSales = invoices.reduce((sum, inv) => sum + inv.totalAmount, 0);
+    const totalInvoices = invoices.length;
+    const totalPayments = payments.reduce((sum, p) => sum + p.amount, 0);
+    const outstandingAmount = invoices.reduce((sum, inv) => sum + inv.balanceAmount, 0);
+
+    // ── Unified Timeline ──
+    type TimelineEvent = {
+      type: 'INVOICE' | 'PAYMENT';
+      amount: number;
+      time: Date;
+      reference: string;
+      status: string;
+      buyerName: string;
+      invoiceId?: number;
+    };
+
+    const timeline: TimelineEvent[] = [];
+
+    for (const inv of invoices) {
+      timeline.push({
+        type: 'INVOICE',
+        amount: inv.totalAmount,
+        time: inv.createdAt,
+        reference: inv.invoiceNumber || `INV-${inv.id}`,
+        status: inv.status,
+        buyerName: inv.buyer?.name || 'Walk-in',
+        invoiceId: inv.id,
+      });
+    }
+
+    for (const pay of payments) {
+      timeline.push({
+        type: 'PAYMENT',
+        amount: pay.amount,
+        time: pay.paidAt,
+        reference: pay.reference || `PAY-${pay.id}`,
+        status: pay.invoice?.status || 'PAID',
+        buyerName: pay.invoice?.buyer?.name || 'Walk-in',
+        invoiceId: pay.invoiceId,
+      });
+    }
+
+    // Sort latest first
+    timeline.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
+
+    // ── Invoices table data ──
+    const invoicesList = invoices.map((inv) => ({
+      id: inv.id,
+      invoiceNumber: inv.invoiceNumber || `INV-${inv.id}`,
+      buyerName: inv.buyer?.name || 'Walk-in',
+      totalAmount: inv.totalAmount,
+      paidAmount: inv.paidAmount,
+      balanceAmount: inv.balanceAmount,
+      status: inv.status,
+      createdAt: inv.createdAt,
+    }));
+
+    // ── Payments table data ──
+    const paymentsList = payments.map((p) => ({
+      id: p.id,
+      invoiceNumber: p.invoice?.invoiceNumber || `INV-${p.invoiceId}`,
+      buyerName: p.invoice?.buyer?.name || 'Walk-in',
+      amount: p.amount,
+      method: p.method,
+      reference: p.reference || `PAY-${p.id}`,
+      paidAt: p.paidAt,
+    }));
+
+    return {
+      date: startOfDay.toISOString().split('T')[0],
+      summary: {
+        totalSales,
+        totalInvoices,
+        totalPayments,
+        outstandingAmount,
+      },
+      timeline,
+      invoices: invoicesList,
+      payments: paymentsList,
+    };
+  }
+}
