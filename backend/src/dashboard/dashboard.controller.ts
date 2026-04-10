@@ -26,5 +26,11 @@ export class DashboardController {
   summary(@Query('range') range?: string) {
     return this.dashboard.summary(range || 'month');
   }
+
+  @Permissions('dashboard.read')
+  @Get('daybook')
+  daybook(@Query('date') date?: string) {
+    return this.dashboard.daybook(date);
+  }
 }
 
